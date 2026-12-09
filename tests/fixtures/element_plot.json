@@ -1,0 +1,225 @@
+{
+ "stagekit": 1,
+ "title": "plot",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {},
+ "buffers": {
+  "be47a34a56a24540c": {
+   "dtype": "float32",
+   "shape": [
+    21
+   ],
+   "data": "AAAAAM3MTD3NzMw9mpkZPs3MTD4AAIA+mpmZPjMzsz7NzMw+ZmbmPgAAAD/NzAw/mpkZP2ZmJj8zMzM/AABAP83MTD+amVk/ZmZmPzMzcz8AAIA/"
+  },
+  "b1a81283d4c8b2d15": {
+   "dtype": "float32",
+   "shape": [
+    21
+   ],
+   "data": "AAAAAArXIzsK1yM87FG4PArXIz0AAIA97FG4PUjh+j0K1yM+KVxPPgAAgD5I4Zo+7FG4PuxR2D5I4fo+AAAQPwrXIz/D9Tg/KVxPPz0KZz8AAIA/"
+  },
+  "b0a34557f1e901a7d": {
+   "dtype": "float32",
+   "shape": [
+    6
+   ],
+   "data": "AAAAAM3MTD7NzMw+mpkZP83MTD8AAIA/"
+  },
+  "bb511637fc5e43e94": {
+   "dtype": "float32",
+   "shape": [
+    6
+   ],
+   "data": "AAAAAArXIz0K1yM+7FG4PgrXIz8AAIA/"
+  },
+  "bf3025844a2342693": {
+   "dtype": "float32",
+   "shape": [
+    21
+   ],
+   "data": "AAAAAM3MzDzNzEw9mpmZPc3MzD0AAAA+mpkZPjMzMz7NzEw+ZmZmPgAAgD7NzIw+mpmZPmZmpj4zM7M+AADAPs3MzD6amdk+ZmbmPjMz8z4AAAA/"
+  },
+  "b9d49e0efec1f5c61": {
+   "dtype": "float32",
+   "shape": [
+    21
+   ],
+   "data": "zczMvRSux73sUbi9UrievY/Cdb2amRm9CtcjvOxRuDyPwnU9hevRPZqZGT4pXE8+uB6FPrgepT4Ursc+zczsPnE9Cj8pXB8/j8I1P6RwTT9mZmY/"
+  },
+  "be1654c66708683b9": {
+   "dtype": "float32",
+   "shape": [
+    21
+   ],
+   "data": "zczMPYXr0T2uR+E9SOH6PSlcDz5mZiY+XI9CPgrXYz64HoU+SOGaPjMzsz57FM4+H4XrPo/CBT89Chc/mpkpP6RwPT9cj1I/w/VoP+xRgD/NzIw/"
+  }
+ },
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Plot",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "plot",
+      "name": "plot",
+      "props": {
+       "series": [
+        {
+         "kind": "line",
+         "name": "curve",
+         "x": {
+          "$ref": "be47a34a56a24540c"
+         },
+         "y": {
+          "$ref": "b1a81283d4c8b2d15"
+         },
+         "y2": null,
+         "label": "x^2",
+         "color": null,
+         "width": null,
+         "dashed": false,
+         "size": null
+        },
+        {
+         "kind": "scatter",
+         "name": "series-1",
+         "x": {
+          "$ref": "b0a34557f1e901a7d"
+         },
+         "y": {
+          "$ref": "bb511637fc5e43e94"
+         },
+         "y2": null,
+         "label": "samples",
+         "color": null,
+         "width": null,
+         "dashed": false,
+         "size": 8
+        },
+        {
+         "kind": "area",
+         "name": "series-2",
+         "x": {
+          "$ref": "be47a34a56a24540c"
+         },
+         "y": {
+          "$ref": "bf3025844a2342693"
+         },
+         "y2": null,
+         "label": null,
+         "color": "#009e73",
+         "width": null,
+         "dashed": false,
+         "size": null
+        },
+        {
+         "kind": "band",
+         "name": "series-3",
+         "x": {
+          "$ref": "be47a34a56a24540c"
+         },
+         "y": {
+          "$ref": "b9d49e0efec1f5c61"
+         },
+         "y2": {
+          "$ref": "be1654c66708683b9"
+         },
+         "label": null,
+         "color": null,
+         "width": null,
+         "dashed": true,
+         "size": null
+        }
+       ],
+       "x": "x [m]",
+       "y": "y [m]",
+       "xrange": null,
+       "yrange": [
+        0,
+        1.2
+       ],
+       "xscale": "linear",
+       "yscale": "linear",
+       "cursor": null,
+       "legend": true,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "plot.xrange": [
+       0.5,
+       1.0
+      ],
+      "plot.yrange": [
+       0.2,
+       1.2
+      ]
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2351 @@
+{
+ "description": "stagekit.Track.sample (Python, the reference) at param value x, for the browser's sampleTrack (docs/contract.md section 2); arrays as {dtype, shape, data}; float32 results agree to 1e-6",
+ "buffers": {
+  "bc3befa61732b52f7": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    2
+   ],
+   "data": "AAAAAAAAgD8AAABAAABAwAAAgEAAAKBA"
+  },
+  "bb4f6c684b8386654": {
+   "dtype": "float32",
+   "shape": [
+    3
+   ],
+   "data": "zczMPTMzMz+amZk+"
+  },
+  "b56b46c684d8034a5": {
+   "dtype": "int32",
+   "shape": [
+    3,
+    3
+   ],
+   "data": "AAAAAAEAAAD9////AwAAAAQAAAD+////CQAAAAkAAAAJAAAA"
+  },
+  "be1790a97568b17d7": {
+   "dtype": "uint8",
+   "shape": [
+    3,
+    2
+   ],
+   "data": "AP//AAcH"
+  },
+  "b8c6268fd7039a564": {
+   "dtype": "int32",
+   "shape": [
+    3
+   ],
+   "data": "AQAAAAIAAAAKAAAA"
+  },
+  "bfe155025ab8bf65c": {
+   "dtype": "uint8",
+   "shape": [
+    3
+   ],
+   "data": "AQAB"
+  },
+  "b0bd886b53cf9beff": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    2
+   ],
+   "data": "AACAPwAAAEAAAEBAAACAQAAAoEAAAMBA"
+  }
+ },
+ "cases": [
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     1.0,
+     -1.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     2.0,
+     -3.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     2.5,
+     -1.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     3.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "float32 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bc3befa61732b52f7"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     4.0,
+     5.0
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.10000000149011612
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.25
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.4000000059604645
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.699999988079071
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.6000000238418579
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.5
+    ]
+   }
+  },
+  {
+   "name": "float64 buffer (float32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bb4f6c684b8386654"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [],
+    "data": [
+     0.30000001192092896
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     0,
+     1,
+     -3
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     1,
+     2,
+     -3
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     2,
+     3,
+     -2
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     3,
+     4,
+     -2
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     5,
+     5,
+     1
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     6,
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "name": "int32 buffer, rounded half up",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b56b46c684d8034a5"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [
+     3
+    ],
+    "data": [
+     9,
+     9,
+     9
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     0,
+     255
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     64,
+     191
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     128,
+     128
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     255,
+     0
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     193,
+     2
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     131,
+     4
+    ]
+   }
+  },
+  {
+   "name": "uint8 buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "be1790a97568b17d7"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [
+     2
+    ],
+    "data": [
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     2
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     2
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     4
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     6
+    ]
+   }
+  },
+  {
+   "name": "int64 buffer (int32 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b8c6268fd7039a564"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "int32",
+    "shape": [],
+    "data": [
+     10
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     0
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "bool buffer (uint8 on the wire)",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "bfe155025ab8bf65c"
+    },
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "uint8",
+    "shape": [],
+    "data": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 0.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     1.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 0.25,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     1.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 0.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     1.0,
+     2.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 1.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     3.0,
+     4.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 1.75,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     3.0,
+     4.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 2.5,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     3.0,
+     4.0
+    ]
+   }
+  },
+  {
+   "name": "step buffer",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": {
+     "$ref": "b0bd886b53cf9beff"
+    },
+    "interp": "step"
+   },
+   "x": 4.0,
+   "expected": {
+    "dtype": "float32",
+    "shape": [
+     2
+    ],
+    "data": [
+     5.0,
+     6.0
+    ]
+   }
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": 0
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": 2.5
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": 5.0
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": 10
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": 6.5
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": 3.0
+  },
+  {
+   "name": "numbers",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     0,
+     10,
+     -4
+    ],
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": -4
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": [
+    2.5,
+    3.5
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": [
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": [
+    10,
+    11
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": [
+    8.5,
+    9.25
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": [
+    7.0,
+    7.5
+   ]
+  },
+  {
+   "name": "number lists of one length",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": [
+    4,
+    4
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": [
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": [
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": [
+    10,
+    11,
+    12
+   ]
+  },
+  {
+   "name": "number lists of different lengths: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      11,
+      12
+     ],
+     [
+      4
+     ]
+    ],
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": [
+    4
+   ]
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": "#000000"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": "#402000"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": "#804000"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": "#ff8000"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": "#bf6040df"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": "#804080c0"
+  },
+  {
+   "name": "colours",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "#000000",
+     "#ff8000",
+     "#0000ff80"
+    ],
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": "#0000ff80"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 0.0,
+   "expected": "a"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 0.25,
+   "expected": "a"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 0.5,
+   "expected": "a"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 1.0,
+   "expected": "b"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 1.75,
+   "expected": "b"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 2.5,
+   "expected": "b"
+  },
+  {
+   "name": "strings: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     "a",
+     "b",
+     "c"
+    ],
+    "interp": "step"
+   },
+   "x": 4.0,
+   "expected": "c"
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 0.0,
+   "expected": true
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 0.25,
+   "expected": true
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 0.5,
+   "expected": true
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 1.0,
+   "expected": false
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 1.75,
+   "expected": false
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 2.5,
+   "expected": false
+  },
+  {
+   "name": "booleans: step",
+   "track": {
+    "param": "r",
+    "at": [
+     0.0,
+     1.0,
+     4.0
+    ],
+    "values": [
+     true,
+     false,
+     true
+    ],
+    "interp": "step"
+   },
+   "x": 4.0,
+   "expected": true
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 0.0,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 0.25,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 0.5,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 1.0,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 1.75,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 2.5,
+   "expected": 3.5
+  },
+  {
+   "name": "one sample",
+   "track": {
+    "param": "r",
+    "at": [
+     1.0
+    ],
+    "values": [
+     3.5
+    ],
+    "interp": "linear"
+   },
+   "x": 4.0,
+   "expected": 3.5
+  }
+ ]
+}

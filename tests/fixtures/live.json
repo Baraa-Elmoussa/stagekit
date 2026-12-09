@@ -1,0 +1,206 @@
+{
+ "stagekit": 1,
+ "title": "live arch",
+ "mode": "app",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {
+  "rise": {
+   "kind": "slider",
+   "label": "Rise [m]",
+   "value": 1.0,
+   "min": 0.5,
+   "max": 2.0,
+   "step": 0.015
+  }
+ },
+ "buffers": {},
+ "slides": [
+  {
+   "name": "app",
+   "title": "",
+   "notes": "",
+   "transition": "none",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "app",
+      "props": {
+       "gap": null,
+       "weights": [
+        3.0,
+        1.0
+       ],
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "column",
+        "name": "main",
+        "props": {
+         "gap": null,
+         "weights": null,
+         "align": "stretch",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "viewer",
+          "name": "arch",
+          "props": {
+           "objects": [
+            {
+             "$live": {
+              "id": "live-1",
+              "params": [
+               "rise"
+              ]
+             }
+            }
+           ],
+           "camera": {
+            "target": null,
+            "zoom": 1.0,
+            "azimuth": -90.0,
+            "elevation": 0.0
+           },
+           "projection": "orthographic",
+           "orbit": false,
+           "hidden_edges": false,
+           "background": null,
+           "styles": {},
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "plot",
+          "name": "thrust",
+          "props": {
+           "series": [
+            {
+             "$live": {
+              "id": "live-2",
+              "params": [
+               "rise"
+              ]
+             }
+            }
+           ],
+           "x": "x [m]",
+           "y": "H [kN]",
+           "xrange": null,
+           "yrange": null,
+           "xscale": "linear",
+           "yscale": "linear",
+           "cursor": null,
+           "legend": false,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "caption",
+          "props": {
+           "text": {
+            "$live": {
+             "id": "live-3",
+             "params": [
+              "rise"
+             ]
+            }
+           },
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "type": "controls",
+        "name": "controls",
+        "props": {
+         "params": [
+          "rise"
+         ],
+         "direction": "column",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "steps": []
+  }
+ ]
+}

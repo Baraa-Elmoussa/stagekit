@@ -1,0 +1,190 @@
+[
+ {
+  "latex": "{{H}} = \\frac{ {{w}} L^2 }{ 8 {{f:f_0}} }",
+  "terms": [
+   "H",
+   "w",
+   "f"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a}} + {{b}}",
+  "terms": [
+   "a",
+   "b"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{H}} = {{w}} L",
+  "terms": [
+   "H",
+   "w"
+  ],
+  "error": null
+ },
+ {
+  "latex": "x^2 + y^2",
+  "terms": [],
+  "error": null
+ },
+ {
+  "latex": "\\frac{{a}}{b}",
+  "terms": [
+   "a"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{{H}}}",
+  "terms": [
+   "H"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{ H }}",
+  "terms": [],
+  "error": null
+ },
+ {
+  "latex": "{{1a}} + {{a1}}",
+  "terms": [
+   "a1"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a_b}} {{A_1:\\alpha_1}}",
+  "terms": [
+   "a_b",
+   "A_1"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{x:\\frac{1}{2}}} + {{y:{z}}}",
+  "terms": [
+   "x",
+   "y"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{x:\\{ \\}}} - {{y}}",
+  "terms": [
+   "x",
+   "y"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{x:a}} {{x}} {{x:b}}",
+  "terms": [
+   "x"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{outer: 1 + {{inner}} }}",
+  "terms": [
+   "outer",
+   "inner"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{p:\\left( {{q}} \\right)}}^2",
+  "terms": [
+   "p",
+   "q"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a}}{{b}}{{c}}",
+  "terms": [
+   "a",
+   "b",
+   "c"
+  ],
+  "error": null
+ },
+ {
+  "latex": "\\{{a}}",
+  "terms": [
+   "a"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a:}}",
+  "terms": [
+   "a"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a}",
+  "terms": [],
+  "error": null
+ },
+ {
+  "latex": "{{a:b}",
+  "terms": null,
+  "error": "Equation: term {{a:...}} is not closed by '}}'"
+ },
+ {
+  "latex": "{{a:{b}}",
+  "terms": null,
+  "error": "Equation: term {{a:...}} is not closed by '}}'"
+ },
+ {
+  "latex": "{{a:b}} }}",
+  "terms": [
+   "a"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{_a}} {{a-b}} {{a.b}}",
+  "terms": [],
+  "error": null
+ },
+ {
+  "latex": "{{α}} {{b}}",
+  "terms": [
+   "b"
+  ],
+  "error": null
+ },
+ {
+  "latex": "",
+  "terms": [],
+  "error": null
+ },
+ {
+  "latex": "{{a::b}}",
+  "terms": [
+   "a"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a:\\}}} {{b}}",
+  "terms": [
+   "a",
+   "b"
+  ],
+  "error": null
+ },
+ {
+  "latex": "{{a:\\\\}} {{b}}",
+  "terms": [
+   "a",
+   "b"
+  ],
+  "error": null
+ }
+]

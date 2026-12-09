@@ -1,0 +1,111 @@
+{
+ "stagekit": 1,
+ "title": "code",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Code",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "code",
+      "name": "src",
+      "props": {
+       "code": "import numpy as np\n\nx = np.linspace(0, 1, 11)\ny = x**2\nprint(y.max())",
+       "language": "python",
+       "highlight": [
+        [
+         3,
+         4
+        ]
+       ],
+       "size": null,
+       "line_numbers": false,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "src.highlight": [
+       [
+        5,
+        5
+       ]
+      ]
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "src.highlight": []
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

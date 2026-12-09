@@ -1,0 +1,30 @@
+site_name: stagekit
+site_description: Python data and COMPAS geometry as interactive web presentations.
+docs_dir: docs
+theme:
+  name: mkdocs
+nav:
+  - Home: index.md
+  - Concepts: concepts.md
+  - Guide:
+      - Show geometry: guide/show-geometry.md
+      - Parameters: guide/parameters.md
+      - Rigid bodies: guide/rigid-bodies.md
+      - Plots: guide/plots.md
+      - Decks: guide/decks.md
+      - Apps: guide/apps.md
+      - Extending: guide/custom.md
+      - Checking: guide/checking.md
+  - Command line: cli.md
+  - Performance: performance.md
+  - Limits: limits.md
+  - For AI agents: agents.md
+  - Reference:
+      - API: reference/api.md
+      - Elements: reference/elements.md
+      - Wire contract: contract.md
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - fenced_code

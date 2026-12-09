@@ -1,0 +1,108 @@
+{
+ "stagekit": 1,
+ "title": "svg",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Svg",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "svg",
+      "name": "figure",
+      "props": {
+       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 100\"><defs><marker id=\"tip\" markerWidth=\"6\" markerHeight=\"6\" refX=\"3\" refY=\"3\"><path d=\"M0,0 L6,3 L0,6 z\"/></marker></defs><rect id=\"support\" x=\"10\" y=\"80\" width=\"180\" height=\"10\"/><path id=\"arch\" d=\"M20,80 Q100,0 180,80\" fill=\"none\" stroke=\"black\" marker-end=\"url(#tip)\"/><circle id=\"hinge\" cx=\"100\" cy=\"40\" r=\"4\" style=\"display:none\"/></svg>",
+       "fit": "contain",
+       "show": [
+        "hinge"
+       ],
+       "hide": [
+        "arch"
+       ],
+       "dim": [
+        "support"
+       ],
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "figure.hide": []
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "figure.dim": [],
+      "figure.show": []
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

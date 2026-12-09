@@ -1,0 +1,406 @@
+{
+ "stagekit": 1,
+ "title": "baked over two params",
+ "mode": "app",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {
+  "a": {
+   "kind": "slider",
+   "label": "a",
+   "value": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  },
+  "b": {
+   "kind": "slider",
+   "label": "b",
+   "value": 0.5,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.01
+  }
+ },
+ "buffers": {
+  "b2915d0f3a6043f2f": {
+   "dtype": "float32",
+   "shape": [
+    5
+   ],
+   "data": "AAAAAAAAgD4AAAA/AABAPwAAgD8="
+  },
+  "b0f998840a49059fd": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    5
+   ],
+   "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAPwAAAD8AAAA/AAAAPwAAgD8AAIA/AACAPwAAgD8AAIA/"
+  },
+  "b010750ff6a8b1e31": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    5
+   ],
+   "data": "AAAAAAAAAD4AAIA+AADAPgAAAD8AAAA/AAAgPwAAQD8AAGA/AACAPwAAgD8AAJA/AACgPwAAsD8AAMA/"
+  },
+  "bba72cad962fa3d8b": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    5
+   ],
+   "data": "AAAAAAAAgD4AAAA/AABAPwAAgD8AAAA/AABAPwAAgD8AAKA/AADAPwAAgD8AAKA/AADAPwAA4D8AAABA"
+  },
+  "bf5a9faf757c4be57": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    4,
+    3
+   ],
+   "data": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAAA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/"
+  },
+  "bfd59e56aebe2bb27": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    4,
+    3
+   ],
+   "data": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAA/AAAAAAAAgD8AAAA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAA/AAAAAAAAgD8AAIA/"
+  },
+  "bac1d3fd67d5a0651": {
+   "dtype": "float32",
+   "shape": [
+    3,
+    4,
+    3
+   ],
+   "data": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAAA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/"
+  },
+  "b89c7089f1faa7b3e": {
+   "dtype": "uint32",
+   "shape": [
+    2,
+    3
+   ],
+   "data": "AAAAAAEAAAACAAAAAAAAAAIAAAADAAAA"
+  },
+  "b5f4576ebc7003448": {
+   "dtype": "uint32",
+   "shape": [
+    2
+   ],
+   "data": "AAAAAAAAAAA="
+  },
+  "be81d83bff78f13fb": {
+   "dtype": "uint32",
+   "shape": [
+    4,
+    2
+   ],
+   "data": "AAAAAAEAAAAAAAAAAwAAAAEAAAACAAAAAgAAAAMAAAA="
+  }
+ },
+ "slides": [
+  {
+   "name": "app",
+   "title": "",
+   "notes": "",
+   "transition": "none",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "app",
+      "props": {
+       "gap": null,
+       "weights": [
+        3.0,
+        1.0
+       ],
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "column",
+        "name": "main",
+        "props": {
+         "gap": null,
+         "weights": null,
+         "align": "stretch",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "plot",
+          "name": "plot",
+          "props": {
+           "series": [
+            {
+             "kind": "line",
+             "name": "H",
+             "x": {
+              "$ref": "b2915d0f3a6043f2f"
+             },
+             "y": {
+              "$track": {
+               "param": "a",
+               "at": [
+                0.0,
+                0.5,
+                1.0
+               ],
+               "values": [
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "b0f998840a49059fd"
+                  },
+                  "interp": "linear"
+                 }
+                },
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "b010750ff6a8b1e31"
+                  },
+                  "interp": "linear"
+                 }
+                },
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "bba72cad962fa3d8b"
+                  },
+                  "interp": "linear"
+                 }
+                }
+               ],
+               "interp": "step"
+              }
+             },
+             "y2": null,
+             "label": null,
+             "color": null,
+             "width": null,
+             "dashed": false,
+             "size": null
+            }
+           ],
+           "x": "",
+           "y": "",
+           "xrange": null,
+           "yrange": null,
+           "xscale": "linear",
+           "yscale": "linear",
+           "cursor": {
+            "param": "b",
+            "x": null,
+            "series": null
+           },
+           "legend": false,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "viewer",
+          "name": "view",
+          "props": {
+           "objects": [
+            {
+             "kind": "mesh",
+             "name": "d0-mesh0",
+             "visible": true,
+             "opacity": 1.0,
+             "color": null,
+             "positions": {
+              "$track": {
+               "param": "a",
+               "at": [
+                0.0,
+                0.5,
+                1.0
+               ],
+               "values": [
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "bf5a9faf757c4be57"
+                  },
+                  "interp": "linear"
+                 }
+                },
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "bfd59e56aebe2bb27"
+                  },
+                  "interp": "linear"
+                 }
+                },
+                {
+                 "$track": {
+                  "param": "b",
+                  "at": [
+                   0.0,
+                   0.5,
+                   1.0
+                  ],
+                  "values": {
+                   "$ref": "bac1d3fd67d5a0651"
+                  },
+                  "interp": "linear"
+                 }
+                }
+               ],
+               "interp": "step"
+              }
+             },
+             "triangles": {
+              "$ref": "b89c7089f1faa7b3e"
+             },
+             "triangle_faces": {
+              "$ref": "b5f4576ebc7003448"
+             },
+             "edges": {
+              "$ref": "be81d83bff78f13fb"
+             },
+             "mesh_edges": null,
+             "edge_color": null,
+             "colors": null,
+             "scalars": null
+            }
+           ],
+           "camera": {
+            "target": null,
+            "zoom": 1.0,
+            "azimuth": -45.0,
+            "elevation": 35.264
+           },
+           "projection": "orthographic",
+           "orbit": false,
+           "hidden_edges": false,
+           "background": null,
+           "styles": {},
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "type": "controls",
+        "name": "controls",
+        "props": {
+         "params": [
+          "a",
+          "b"
+         ],
+         "direction": "column",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   "steps": []
+  }
+ ]
+}

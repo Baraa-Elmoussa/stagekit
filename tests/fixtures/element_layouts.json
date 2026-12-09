@@ -1,0 +1,294 @@
+{
+ "stagekit": 1,
+ "title": "layouts",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Layouts",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "row",
+      "props": {
+       "gap": 32,
+       "weights": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "column",
+        "name": "column-2",
+        "props": {
+         "gap": 8,
+         "weights": [
+          1.0,
+          2.0
+         ],
+         "align": "center",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "text",
+          "name": "text-1",
+          "props": {
+           "text": "a",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "text-2",
+          "props": {
+           "text": "b",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "type": "grid",
+        "name": "grid-1",
+        "props": {
+         "columns": 2,
+         "gap": null,
+         "weights": [
+          2.0,
+          1.0
+         ],
+         "align": "stretch",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "text",
+          "name": "text-3",
+          "props": {
+           "text": "0",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "text-4",
+          "props": {
+           "text": "1",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "text-5",
+          "props": {
+           "text": "2",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "text-6",
+          "props": {
+           "text": "3",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       },
+       {
+        "type": "stack",
+        "name": "stack-1",
+        "props": {
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "text",
+          "name": "text-7",
+          "props": {
+           "text": "back",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "text-8",
+          "props": {
+           "text": "front",
+           "format": "markdown",
+           "size": null,
+           "align": "right",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "name": "pinned",
+      "props": {
+       "text": "pinned",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        1300.0,
+        800.0,
+        240.0,
+        60.0
+       ]
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "row.weights": [
+       2,
+       1,
+       1
+      ],
+      "pinned.at": [
+       1200.0,
+       780.0,
+       300.0,
+       80.0
+      ],
+      "pinned.opacity": 0.5
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

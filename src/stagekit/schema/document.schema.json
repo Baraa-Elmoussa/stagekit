@@ -1,0 +1,4042 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:stagekit:document:1",
+  "title": "stagekit document",
+  "description": "A stagekit document, version 1. See docs/contract.md.",
+  "type": "object",
+  "properties": {
+    "stagekit": {
+      "const": 1,
+      "description": "Document format version."
+    },
+    "title": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "deck",
+        "app"
+      ]
+    },
+    "size": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Logical canvas [w, h] in px."
+    },
+    "theme": {
+      "$ref": "#/$defs/Theme"
+    },
+    "params": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/ParamName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Param"
+      }
+    },
+    "buffers": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Buffer"
+      }
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Slide"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "stagekit",
+    "title",
+    "mode",
+    "size",
+    "theme",
+    "params",
+    "buffers",
+    "slides"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Color": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+      "description": "Hex colour: #rrggbb or #rrggbbaa."
+    },
+    "Vec2": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Vec3": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "Box": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "[x, y, w, h] in logical canvas px, y down."
+    },
+    "Name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+      "description": "Element, slide, scene object or series name."
+    },
+    "ParamName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "Parameter name (an identifier)."
+    },
+    "Ref": {
+      "type": "object",
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "$ref"
+      ],
+      "additionalProperties": false,
+      "description": "A typed array from the document's buffers (or from a live frame)."
+    },
+    "ParamRef": {
+      "type": "object",
+      "properties": {
+        "$param": {
+          "$ref": "#/$defs/ParamName"
+        }
+      },
+      "required": [
+        "$param"
+      ],
+      "additionalProperties": false,
+      "description": "The current value of a parameter."
+    },
+    "TrackBody": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "$ref": "#/$defs/ParamName"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1
+            },
+            {
+              "$ref": "#/$defs/Ref"
+            }
+          ],
+          "description": "S strictly increasing parameter coordinates of the samples."
+        },
+        "values": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1
+            },
+            {
+              "$ref": "#/$defs/Ref"
+            }
+          ],
+          "description": "S samples: a JSON list, or a buffer whose leading axis is the sample axis."
+        },
+        "interp": {
+          "$ref": "#/$defs/Interp"
+        }
+      },
+      "required": [
+        "param",
+        "at",
+        "values",
+        "interp"
+      ],
+      "additionalProperties": false
+    },
+    "Track": {
+      "type": "object",
+      "properties": {
+        "$track": {
+          "$ref": "#/$defs/TrackBody"
+        }
+      },
+      "required": [
+        "$track"
+      ],
+      "additionalProperties": false,
+      "description": "Values sampled at a parameter's value."
+    },
+    "LiveBody": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParamName"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "Live": {
+      "type": "object",
+      "properties": {
+        "$live": {
+          "$ref": "#/$defs/LiveBody"
+        }
+      },
+      "required": [
+        "$live"
+      ],
+      "additionalProperties": false,
+      "description": "A value computed by Python in live mode."
+    },
+    "Dynamic": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Ref"
+        },
+        {
+          "$ref": "#/$defs/ParamRef"
+        },
+        {
+          "$ref": "#/$defs/Track"
+        },
+        {
+          "$ref": "#/$defs/Live"
+        }
+      ],
+      "description": "One of the four dynamic value forms."
+    },
+    "Camera": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Look-at point; null = centre of the scene's bounds."
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Multiplier on the fit: 1 = the scene's bounding box, projected for this view, fits the viewer with a small margin (labels included); 2 shows half as much."
+        },
+        "azimuth": {
+          "type": "number",
+          "description": "Degrees in the xy-plane from +x towards +y."
+        },
+        "elevation": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Degrees above the xy-plane."
+        }
+      },
+      "required": [
+        "target",
+        "zoom",
+        "azimuth",
+        "elevation"
+      ],
+      "additionalProperties": false,
+      "description": "Orbit camera around a target; z is up."
+    },
+    "Anchor": {
+      "type": "object",
+      "properties": {
+        "element": {
+          "$ref": "#/$defs/Name"
+        },
+        "part": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Code line number ('12'), Svg inner id, Equation term, Viewer object or body name."
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec3"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A 3D point of a Viewer (world coordinates)."
+        },
+        "side": {
+          "enum": [
+            "auto",
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ]
+        }
+      },
+      "required": [
+        "element",
+        "part",
+        "point",
+        "side"
+      ],
+      "additionalProperties": false,
+      "description": "A point on a slide that a Connector attaches to."
+    },
+    "Cursor": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "$ref": "#/$defs/ParamName"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Track"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "x of the marker as a track over param; null = the param value itself."
+        },
+        "series": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Series whose point at the cursor gets a dot."
+        }
+      },
+      "required": [
+        "param",
+        "x",
+        "series"
+      ],
+      "additionalProperties": false,
+      "description": "A vertical plot marker bound to a parameter (two-way)."
+    },
+    "Ease": {
+      "enum": [
+        "linear",
+        "in",
+        "out",
+        "inOut"
+      ]
+    },
+    "Interp": {
+      "enum": [
+        "linear",
+        "step",
+        "screw"
+      ]
+    },
+    "Transition": {
+      "enum": [
+        "none",
+        "fade",
+        "slide",
+        "morph"
+      ]
+    },
+    "TweenKind": {
+      "enum": [
+        "number",
+        "numbers",
+        "color",
+        "colors",
+        "camera",
+        "styles",
+        "switch"
+      ]
+    },
+    "ColormapName": {
+      "enum": [
+        "sequential",
+        "diverging"
+      ]
+    },
+    "Dtype": {
+      "enum": [
+        "int8",
+        "uint8",
+        "int16",
+        "uint16",
+        "int32",
+        "uint32",
+        "float32"
+      ]
+    },
+    "ColorField": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "enum": [
+            "vertex",
+            "face"
+          ]
+        },
+        "values": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "uint8 [V or F, 3], sRGB 0..255."
+        }
+      },
+      "required": [
+        "on",
+        "values"
+      ],
+      "additionalProperties": false,
+      "description": "Per-vertex or per-face colours of a mesh."
+    },
+    "Scalars": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "enum": [
+            "vertex",
+            "face"
+          ]
+        },
+        "values": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [V or F] (a track: [S, V or F])."
+        },
+        "colormap": {
+          "$ref": "#/$defs/ColormapName"
+        },
+        "range": {
+          "$ref": "#/$defs/Vec2",
+          "description": "Values mapped to the ends of the colormap."
+        }
+      },
+      "required": [
+        "on",
+        "values",
+        "colormap",
+        "range"
+      ],
+      "additionalProperties": false,
+      "description": "A scalar field drawn through a colormap."
+    },
+    "Body": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BodyPart"
+          },
+          "description": "Geometry in rest coordinates (no bodies)."
+        }
+      },
+      "required": [
+        "name",
+        "objects"
+      ],
+      "additionalProperties": false,
+      "description": "One rigid body: its geometry in rest coordinates."
+    },
+    "MeshObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "mesh"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "positions": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [V, 3] vertex positions; a track [S, V, 3] deforms."
+        },
+        "triangles": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "uint32 [T, 3] triangle vertex indices (n-gons triangulated in Python)."
+        },
+        "triangle_faces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "uint32 [T] polygon index of each triangle (needed for per-face data)."
+        },
+        "edges": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "uint32 [E, 2] visible edges (boundary + crease), never diagonals."
+        },
+        "mesh_edges": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "uint32 [M, 2] all polygon edges, drawn thin."
+        },
+        "edge_color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = theme viewer-edge."
+        },
+        "colors": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColorField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Per-vertex or per-face colours."
+        },
+        "scalars": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scalars"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Per-vertex or per-face scalar field with a colormap."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "positions",
+        "triangles",
+        "triangle_faces",
+        "edges",
+        "mesh_edges",
+        "edge_color",
+        "colors",
+        "scalars"
+      ],
+      "additionalProperties": false
+    },
+    "LinesObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "lines"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "positions": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [P, 3] points."
+        },
+        "segments": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "uint32 [E, 2] index pairs into positions (polylines as consecutive pairs)."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Logical px (scales with the slide)."
+        },
+        "dashed": {
+          "type": "boolean",
+          "description": "Dashed lines."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "positions",
+        "segments",
+        "width",
+        "dashed"
+      ],
+      "additionalProperties": false
+    },
+    "PointsObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "points"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "positions": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [P, 3]."
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Diameter in logical px."
+        },
+        "colors": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "uint8 [P, 3] per-point colours."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "positions",
+        "size",
+        "colors"
+      ],
+      "additionalProperties": false
+    },
+    "ArrowsObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "arrows"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "origins": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [A, 3] tails."
+        },
+        "vectors": {
+          "$ref": "#/$defs/Dynamic",
+          "description": "float32 [A, 3] tail-to-tip vectors (before scale)."
+        },
+        "scale": {
+          "type": "number",
+          "description": "Vectors are drawn multiplied by this."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Shaft width in logical px."
+        },
+        "head_size": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Head length in logical px."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "origins",
+        "vectors",
+        "scale",
+        "width",
+        "head_size"
+      ],
+      "additionalProperties": false
+    },
+    "LabelObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "label"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec3"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "3D anchor (world coordinates)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Plain text (rendered as HTML text, not Markdown)."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Logical px; null = 0.6 x theme font-size."
+        },
+        "align": {
+          "enum": [
+            "center",
+            "left",
+            "right",
+            "above",
+            "below"
+          ],
+          "description": "Placement relative to the projected anchor."
+        },
+        "offset": {
+          "$ref": "#/$defs/Vec2",
+          "description": "Offset [dx, dy] in logical px, y down."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "position",
+        "text",
+        "size",
+        "align",
+        "offset"
+      ],
+      "additionalProperties": false
+    },
+    "BodiesObject": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "bodies"
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique within the Viewer; anchor and morph pairing key."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Drawn or not."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "0..1."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Main colour; null = theme (viewer-face for meshes, fg otherwise)."
+        },
+        "bodies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Body"
+          },
+          "description": "N rigid bodies, each drawn with its pose."
+        },
+        "poses": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dynamic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "float32 [N, 4, 4] row-major rest-to-world matrices, or a track [S, N, 4, 4]; null = identity."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "visible",
+        "opacity",
+        "color",
+        "bodies",
+        "poses"
+      ],
+      "additionalProperties": false
+    },
+    "SceneObject": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "mesh",
+            "lines",
+            "points",
+            "arrows",
+            "label",
+            "bodies"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mesh"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/MeshObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "lines"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/LinesObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "points"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/PointsObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "arrows"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ArrowsObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "label"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/LabelObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "bodies"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/BodiesObject"
+          }
+        }
+      ],
+      "description": "Anything a Viewer draws."
+    },
+    "BodyPart": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "mesh",
+            "lines",
+            "points",
+            "arrows",
+            "label"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "mesh"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/MeshObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "lines"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/LinesObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "points"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/PointsObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "arrows"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ArrowsObject"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "label"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/LabelObject"
+          }
+        }
+      ],
+      "description": "A scene object inside a rigid body (not a container)."
+    },
+    "ObjectStyle": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "description": "Overrides for one scene object or body; missing keys keep the object's own value."
+    },
+    "Series": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "line",
+            "scatter",
+            "area",
+            "band"
+          ],
+          "description": "line, scatter, area (to y = 0) or band (y to y2)."
+        },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "Unique in the plot."
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "x data: float32 [n] buffer, a list or a track [S, n]."
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "y data, same length as x."
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Second y of a band; null otherwise."
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Legend text; null = not in the legend."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = theme series-k (k = index in the plot, cycling 1..6)."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Stroke width in logical px; null = theme line-width."
+        },
+        "dashed": {
+          "type": "boolean",
+          "description": "Dashed stroke."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Marker diameter in logical px (scatter); null = 6."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "x",
+        "y",
+        "y2",
+        "label",
+        "color",
+        "width",
+        "dashed",
+        "size"
+      ],
+      "additionalProperties": false,
+      "description": "One data series of a plot."
+    },
+    "SliderParam": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "slider"
+        },
+        "label": {
+          "type": "string",
+          "description": "Widget label."
+        },
+        "value": {
+          "type": "number",
+          "description": "Initial value."
+        },
+        "min": {
+          "type": "number",
+          "description": "Lower bound."
+        },
+        "max": {
+          "type": "number",
+          "description": "Upper bound."
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Widget increment."
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "value",
+        "min",
+        "max",
+        "step"
+      ],
+      "additionalProperties": false,
+      "description": "A number between ``min`` and ``max``."
+    },
+    "ToggleParam": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "toggle"
+        },
+        "label": {
+          "type": "string",
+          "description": "Widget label."
+        },
+        "value": {
+          "type": "boolean",
+          "description": "Initial value."
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "A boolean."
+    },
+    "SelectParam": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "select"
+        },
+        "label": {
+          "type": "string",
+          "description": "Widget label."
+        },
+        "value": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Initial value, one of options."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "minItems": 1,
+          "description": "Choices."
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "value",
+        "options"
+      ],
+      "additionalProperties": false,
+      "description": "One of a list of options (strings or numbers)."
+    },
+    "TimeParam": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "time"
+        },
+        "label": {
+          "type": "string",
+          "description": "Widget label."
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Initial frame."
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of frames; value runs 0..frames-1."
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Playback rate in frames per second."
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Wrap around at the end when playing."
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "value",
+        "frames",
+        "fps",
+        "loop"
+      ],
+      "additionalProperties": false,
+      "description": "A time line in frames: ``value`` runs from 0 to ``frames - 1``; Controls show play/pause and a scrubber."
+    },
+    "Param": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "slider",
+            "toggle",
+            "select",
+            "time"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "slider"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/SliderParam"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "toggle"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ToggleParam"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "select"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/SelectParam"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "time"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/TimeParam"
+          }
+        }
+      ],
+      "description": "A named parameter."
+    },
+    "TextProps": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "The text."
+        },
+        "format": {
+          "enum": [
+            "markdown",
+            "plain"
+          ],
+          "description": "How text is read."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Font size in logical px; null = theme font-size."
+        },
+        "align": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "description": "Horizontal alignment."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Text colour; null = theme fg."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "text",
+        "format",
+        "size",
+        "align",
+        "color",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Text."
+    },
+    "TextNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/TextProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Markdown or plain text."
+    },
+    "SvgProps": {
+      "type": "object",
+      "properties": {
+        "svg": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "SVG markup."
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover",
+            "fill"
+          ],
+          "description": "How the figure fills its box."
+        },
+        "show": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Inner ids made visible."
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Inner ids hidden (wins over show)."
+        },
+        "dim": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Inner ids drawn at theme dim-opacity."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "svg",
+        "fit",
+        "show",
+        "hide",
+        "dim",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Svg."
+    },
+    "SvgNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "svg"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/SvgProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "An SVG figure. Ids inside it are prefixed on load so two figures never clash."
+    },
+    "ImageProps": {
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "URL: data:, http(s): or relative to the page."
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover",
+            "fill"
+          ],
+          "description": "How the image fills its box."
+        },
+        "alt": {
+          "type": "string",
+          "description": "Alternative text."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "src",
+        "fit",
+        "alt",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Image."
+    },
+    "ImageNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ImageProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A raster or vector image."
+    },
+    "VideoProps": {
+      "type": "object",
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "URL: data:, http(s): or relative to the page."
+        },
+        "fit": {
+          "enum": [
+            "contain",
+            "cover",
+            "fill"
+          ],
+          "description": "How the video fills its box."
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": "Increasing cue times in seconds."
+        },
+        "cue": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Current cue index."
+        },
+        "autoplay": {
+          "type": "boolean",
+          "description": "Play on slide enter (no cues only)."
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Loop playback (no cues only)."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Muted."
+        },
+        "controls": {
+          "type": "boolean",
+          "description": "Show the browser's video controls."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "src",
+        "fit",
+        "cues",
+        "cue",
+        "autoplay",
+        "loop",
+        "muted",
+        "controls",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Video."
+    },
+    "VideoNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "video"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/VideoProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A video; steps move between cue times."
+    },
+    "CodeProps": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "The source."
+        },
+        "language": {
+          "enum": [
+            "python",
+            "javascript",
+            "typescript",
+            "json",
+            "bash",
+            "cpp",
+            "c",
+            "yaml",
+            "xml",
+            "plaintext"
+          ],
+          "description": "Highlighting language."
+        },
+        "highlight": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Highlighted line ranges [start, end], 1-based inclusive; others dim; [] = none dimmed."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Font size in logical px; null = theme code-size."
+        },
+        "line_numbers": {
+          "type": "boolean",
+          "description": "Show line numbers."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "code",
+        "language",
+        "highlight",
+        "size",
+        "line_numbers",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Code."
+    },
+    "CodeNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "code"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/CodeProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Source code, syntax highlighted."
+    },
+    "EquationProps": {
+      "type": "object",
+      "properties": {
+        "latex": {
+          "type": "string",
+          "description": "LaTeX with terms {{name}} or {{name:latex}}."
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Focused term; others dim."
+        },
+        "colors": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Color"
+          },
+          "description": "Term -> colour."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Font size in logical px; null = theme font-size."
+        },
+        "display": {
+          "type": "boolean",
+          "description": "Display (block) style."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "latex",
+        "focus",
+        "colors",
+        "size",
+        "display",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Equation."
+    },
+    "EquationNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "equation"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/EquationProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "LaTeX with named terms ``{{H}}`` (or ``{{H:H_0}}`` to show other LaTeX for the term ``H``)."
+    },
+    "TableProps": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Header cells; [] = no header."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "description": "Body cells, row by row."
+        },
+        "digits": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Decimals for numbers that are not whole (whole numbers stay integers); null = as given."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Font size in logical px; null = theme font-size."
+        },
+        "highlight": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Highlighted row indices."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "columns",
+        "rows",
+        "digits",
+        "size",
+        "highlight",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Table."
+    },
+    "TableNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/TableProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A table of numbers and text."
+    },
+    "ViewerProps": {
+      "type": "object",
+      "properties": {
+        "objects": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SceneObject"
+              },
+              {
+                "$ref": "#/$defs/Dynamic"
+              }
+            ]
+          },
+          "description": "Scene objects; a dynamic item resolves to a list of scene objects."
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera",
+          "description": "Camera state."
+        },
+        "projection": {
+          "enum": [
+            "orthographic",
+            "perspective"
+          ],
+          "description": "Projection."
+        },
+        "orbit": {
+          "type": "boolean",
+          "description": "Mouse orbit, pan and zoom."
+        },
+        "hidden_edges": {
+          "type": "boolean",
+          "description": "Draw hidden edges dashed."
+        },
+        "background": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Background; null = theme viewer-bg."
+        },
+        "styles": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/ObjectStyle"
+          },
+          "description": "Object or body name -> style overrides."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "objects",
+        "camera",
+        "projection",
+        "orbit",
+        "hidden_edges",
+        "background",
+        "styles",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Viewer."
+    },
+    "ViewerNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "viewer"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ViewerProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A 3D scene: geometry, rigid bodies, labels; an orbit camera; z up."
+    },
+    "PlotProps": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Series"
+              },
+              {
+                "$ref": "#/$defs/Dynamic"
+              }
+            ]
+          },
+          "description": "Series; a dynamic item resolves to a list of series."
+        },
+        "x": {
+          "type": "string",
+          "description": "x axis label."
+        },
+        "y": {
+          "type": "string",
+          "description": "y axis label."
+        },
+        "xrange": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "x axis range; null = extent of the data."
+        },
+        "yrange": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vec2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "y axis range; null = extent of the data."
+        },
+        "xscale": {
+          "enum": [
+            "linear",
+            "log"
+          ],
+          "description": "x axis scale."
+        },
+        "yscale": {
+          "enum": [
+            "linear",
+            "log"
+          ],
+          "description": "y axis scale."
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Vertical marker bound to a param (two-way)."
+        },
+        "legend": {
+          "type": "boolean",
+          "description": "Show a legend."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "series",
+        "x",
+        "y",
+        "xrange",
+        "yrange",
+        "xscale",
+        "yscale",
+        "cursor",
+        "legend",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Plot."
+    },
+    "PlotNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "plot"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/PlotProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A 2D plot of series, with an optional cursor bound to a parameter."
+    },
+    "RowProps": {
+      "type": "object",
+      "properties": {
+        "gap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Gap in logical px; null = theme gap."
+        },
+        "weights": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative sizes, one per child (per column for Grid); null = equal."
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Cross-axis alignment of children."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "gap",
+        "weights",
+        "align",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Row."
+    },
+    "RowNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "row"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/RowProps"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Children side by side, left to right."
+    },
+    "ColumnProps": {
+      "type": "object",
+      "properties": {
+        "gap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Gap in logical px; null = theme gap."
+        },
+        "weights": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative sizes, one per child (per column for Grid); null = equal."
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Cross-axis alignment of children."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "gap",
+        "weights",
+        "align",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Column."
+    },
+    "ColumnNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "column"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ColumnProps"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Children stacked top to bottom (see :class:`Row` for the parameters)."
+    },
+    "GridProps": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of columns."
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Gap in logical px; null = theme gap."
+        },
+        "weights": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Relative sizes, one per child (per column for Grid); null = equal."
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Cross-axis alignment of children."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "columns",
+        "gap",
+        "weights",
+        "align",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Grid."
+    },
+    "GridNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "grid"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/GridProps"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Children in a grid, row by row."
+    },
+    "StackProps": {
+      "type": "object",
+      "properties": {
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Stack."
+    },
+    "StackNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "stack"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/StackProps"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Children overlaid in the same box, first child at the back."
+    },
+    "ControlsProps": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParamName"
+          },
+          "minItems": 1,
+          "description": "Params shown, in order."
+        },
+        "direction": {
+          "enum": [
+            "column",
+            "row"
+          ],
+          "description": "Stacked or side by side."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "params",
+        "direction",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Controls."
+    },
+    "ControlsNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "controls"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ControlsProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Widgets for parameters: slider, toggle, select, and play/pause with a scrubber for Time."
+    },
+    "ConnectorProps": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Anchor",
+          "description": "Start anchor."
+        },
+        "target": {
+          "$ref": "#/$defs/Anchor",
+          "description": "End anchor."
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Text at the middle."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = theme fg."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Logical px; null = theme line-width."
+        },
+        "dashed": {
+          "type": "boolean",
+          "description": "Dashed line."
+        },
+        "arrow": {
+          "enum": [
+            "none",
+            "start",
+            "end",
+            "both"
+          ],
+          "description": "Arrow heads."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "label",
+        "color",
+        "width",
+        "dashed",
+        "arrow",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Connector."
+    },
+    "ConnectorNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "connector"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ConnectorProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A line or arrow between two anchors on the same slide; drawn over the slide, takes no layout space."
+    },
+    "CustomProps": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "ES module source exporting render({model, el})."
+        },
+        "data": {
+          "type": "object",
+          "description": "JSON data for the module."
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParamName"
+          },
+          "description": "Params the module may get and set."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "source",
+        "data",
+        "params",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Custom."
+    },
+    "CustomNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "custom"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/CustomProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A user-supplied ES module that renders into a box."
+    },
+    "Node": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "svg",
+            "image",
+            "video",
+            "code",
+            "equation",
+            "table",
+            "viewer",
+            "plot",
+            "row",
+            "column",
+            "grid",
+            "stack",
+            "controls",
+            "connector",
+            "custom"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/TextNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "svg"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/SvgNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ImageNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "video"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/VideoNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "code"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/CodeNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "equation"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/EquationNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "table"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/TableNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "viewer"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ViewerNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "plot"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/PlotNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/RowNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "column"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ColumnNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "grid"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/GridNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stack"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/StackNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "controls"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ControlsNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "connector"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ConnectorNode"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "custom"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/CustomNode"
+          }
+        }
+      ],
+      "description": "One element of a slide's tree."
+    },
+    "Buffer": {
+      "type": "object",
+      "properties": {
+        "dtype": {
+          "$ref": "#/$defs/Dtype"
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64 of the raw little-endian C-order bytes."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of a file of the raw bytes, relative to the page."
+        }
+      },
+      "required": [
+        "dtype",
+        "shape"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "data"
+          ]
+        },
+        {
+          "required": [
+            "url"
+          ]
+        }
+      ],
+      "description": "A typed array: exactly one of data and url."
+    },
+    "Theme": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "tokens": {
+          "type": "object",
+          "properties": {
+            "font-body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Font stack for text, titles, tables, labels, plots."
+            },
+            "font-mono": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Font stack for code."
+            },
+            "font-size": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Body text size (Text.size = null)."
+            },
+            "title-size": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Slide title size."
+            },
+            "code-size": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Code text size (Code.size = null)."
+            },
+            "line-height": {
+              "type": "number",
+              "description": "Line height of text."
+            },
+            "fg": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Text and line colour."
+            },
+            "bg": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Slide background."
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Secondary text (captions, axis ticks, slide number)."
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "The one accent colour (links, focus rings, code highlight bar, highlighted table rows, controls)."
+            },
+            "cursor": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot cursor line and dot; follows fg unless set, so it differs from every series colour."
+            },
+            "surface": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Background of code blocks, tables and control panels."
+            },
+            "border": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Thin rules and panel borders."
+            },
+            "dim-opacity": {
+              "type": "number",
+              "description": "Opacity of dimmed things (code lines, equation terms, Svg dim ids)."
+            },
+            "padding": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Slide padding."
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Default layout gap."
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Corner radius of panels."
+            },
+            "line-width": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Default stroke width of plot series and connectors."
+            },
+            "transition-duration": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Duration of fade and slide transitions."
+            },
+            "morph-duration": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Duration of morph transitions."
+            },
+            "viewer-bg": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "3D viewer background."
+            },
+            "viewer-face": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Default face colour of meshes."
+            },
+            "viewer-edge": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Visible edge colour."
+            },
+            "viewer-hidden-edge": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Hidden (dashed) edge colour."
+            },
+            "viewer-edge-width": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Visible edge width."
+            },
+            "series-1": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 1 (series without a colour cycle through series-1..6)."
+            },
+            "series-2": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 2."
+            },
+            "series-3": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 3."
+            },
+            "series-4": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 4."
+            },
+            "series-5": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 5."
+            },
+            "series-6": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Plot series colour 6."
+            }
+          },
+          "required": [
+            "font-body",
+            "font-mono",
+            "font-size",
+            "title-size",
+            "code-size",
+            "line-height",
+            "fg",
+            "bg",
+            "muted",
+            "accent",
+            "cursor",
+            "surface",
+            "border",
+            "dim-opacity",
+            "padding",
+            "gap",
+            "radius",
+            "line-width",
+            "transition-duration",
+            "morph-duration",
+            "viewer-bg",
+            "viewer-face",
+            "viewer-edge",
+            "viewer-hidden-edge",
+            "viewer-edge-width",
+            "series-1",
+            "series-2",
+            "series-3",
+            "series-4",
+            "series-5",
+            "series-6"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "base",
+        "tokens"
+      ],
+      "additionalProperties": false,
+      "description": "Resolved theme tokens."
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^([A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_-]*\\.[a-z][a-z0-9_]*)$"
+          },
+          "description": "Param name or 'element.prop' -> literal target value."
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds."
+        },
+        "ease": {
+          "$ref": "#/$defs/Ease"
+        }
+      },
+      "required": [
+        "set",
+        "duration",
+        "ease"
+      ],
+      "additionalProperties": false,
+      "description": "One click: values set together, tweened over duration."
+    },
+    "Slide": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title bar text; empty = no title bar."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Speaker notes (Markdown)."
+        },
+        "transition": {
+          "$ref": "#/$defs/Transition"
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ParamName"
+          },
+          "description": "Param values set when the slide is entered, before its steps."
+        },
+        "root": {
+          "$ref": "#/$defs/Node"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "notes",
+        "transition",
+        "params",
+        "root",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "One slide."
+    }
+  }
+}

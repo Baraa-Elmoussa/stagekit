@@ -1,0 +1,97 @@
+/* Plot element (WP5). Every colour, font and stroke width reads a theme token (--sk-*); the
+   per-series --sk-plot-color / --sk-plot-width / --sk-plot-size are set on each series group. */
+.sk-plot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  --sk-plot-fill-opacity: 0.18;
+}
+.sk-plot-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--sk-font-body);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sk-plot-grid {
+  fill: none;
+  stroke: var(--sk-border);
+  stroke-width: 1px;
+}
+.sk-plot-spine,
+.sk-plot-ticks {
+  fill: none;
+  stroke: var(--sk-muted);
+  stroke-width: 1px;
+}
+.sk-plot-ticklabels {
+  fill: var(--sk-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sk-plot-label,
+.sk-plot-legend-text {
+  fill: var(--sk-fg);
+}
+.sk-plot-line {
+  fill: none;
+  stroke: var(--sk-plot-color);
+  stroke-width: var(--sk-plot-width);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sk-plot-line.sk-plot-edge {
+  stroke-width: calc(var(--sk-plot-width) * 0.5);
+}
+.sk-plot-fill {
+  fill: var(--sk-plot-color);
+  fill-opacity: var(--sk-plot-fill-opacity);
+  stroke: none;
+}
+.sk-plot-dots {
+  fill: none;
+  stroke: var(--sk-plot-color);
+  stroke-width: var(--sk-plot-size);
+  stroke-linecap: round;
+}
+.sk-plot-hit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: crosshair;
+  touch-action: none;
+}
+.sk-plot-cursor {
+  outline: none;
+}
+.sk-plot-cursor-line {
+  stroke: var(--sk-cursor);
+  stroke-width: var(--sk-line-width);
+  pointer-events: none;
+}
+.sk-plot-cursor-halo {
+  stroke: var(--sk-cursor);
+  stroke-opacity: 0.25;
+  stroke-width: calc(var(--sk-line-width) * 4);
+  visibility: hidden;
+  pointer-events: none;
+}
+.sk-plot-cursor:focus-visible .sk-plot-cursor-halo {
+  visibility: inherit;
+}
+.sk-plot-cursor-hit {
+  stroke: transparent;
+  stroke-width: 24px;
+  pointer-events: stroke;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.sk-plot-cursor-dot {
+  fill: var(--sk-cursor);
+  stroke: var(--sk-bg);
+  stroke-width: 2px;
+  pointer-events: none;
+}

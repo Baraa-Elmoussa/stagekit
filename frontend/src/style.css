@@ -1,0 +1,766 @@
+/* Styles of the runtime. Every colour, font and size reads a theme token (--sk-*, set on the stage
+   root from the document's theme); nothing here is a house style. */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+#stagekit-app {
+  position: fixed;
+  inset: 0;
+}
+
+/* -- stage, canvas, slide layers ------------------------------------------------------------- */
+
+.sk-stage {
+  position: absolute;
+  inset: 0;
+  color-scheme: light;
+  font-family: var(--sk-font-body);
+  color: var(--sk-fg);
+  background: var(--sk-bg);
+}
+.sk-theme-dark {
+  color-scheme: dark;
+}
+.sk-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sk-bg);
+}
+.sk-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--sk-bg);
+  color: var(--sk-fg);
+  font-family: var(--sk-font-body);
+  font-size: var(--sk-font-size);
+  line-height: var(--sk-line-height);
+}
+.sk-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+/* A slide that is not shown draws nothing, whatever its content asks for: an inline
+   `visibility: visible` (a component, a Custom module), an SVG `visibility` attribute, a shadow
+   tree (the clip). Its layout stays, so the boxes of neighbour slides can still be measured. */
+.sk-layer-hidden,
+.sk-layer-hidden * {
+  visibility: hidden !important;
+}
+.sk-layer-hidden {
+  clip-path: inset(50%);
+}
+.sk-slide {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: var(--sk-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sk-gap);
+}
+.sk-title {
+  flex: none;
+  height: calc(var(--sk-title-size) * var(--sk-line-height));
+  font-size: var(--sk-title-size);
+  line-height: var(--sk-line-height);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sk-root {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+.sk-root > .sk-el {
+  flex: 1 1 0;
+}
+.sk-el {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.sk-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sk-chrome {
+  position: absolute;
+  right: var(--sk-padding);
+  bottom: calc(var(--sk-padding) / 3);
+  font-size: calc(var(--sk-font-size) * 0.5);
+  color: var(--sk-muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.sk-morphing .sk-el {
+  overflow: visible;
+}
+.sk-morphing .sk-chrome {
+  opacity: 0;
+}
+.sk-app .sk-chrome {
+  display: none;
+}
+/* shot mode: no cursor or caret; shot and print: no transitions or animations at all */
+.sk-stage.sk-shot {
+  cursor: none;
+  caret-color: transparent;
+}
+.sk-shot *,
+.sk-shot *::before,
+.sk-shot *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* -- layouts ---------------------------------------------------------------------------------- */
+
+.sk-layout {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.sk-row,
+.sk-column {
+  display: flex;
+}
+.sk-grid,
+.sk-stack {
+  display: grid;
+}
+/* Elements without a size of their own (a viewer, a plot, a custom box, a nested layout) fill the
+   cross axis whatever the container's align: centred, they would collapse to nothing. */
+.sk-layout > .sk-el:is([data-sk-type="viewer"], [data-sk-type="plot"], [data-sk-type="custom"], [data-sk-type="row"], [data-sk-type="column"], [data-sk-type="grid"], [data-sk-type="stack"]) {
+  align-self: stretch;
+  justify-self: stretch;
+}
+.sk-stack {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+/* -- placeholder (types no package registered) ------------------------------------------------ */
+
+.sk-placeholder {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 2em;
+  border: 2px dashed var(--sk-border);
+  border-radius: var(--sk-radius);
+  padding: 0.3em 0.5em;
+  color: var(--sk-muted);
+  font-size: 0.6em;
+  overflow: hidden;
+}
+.sk-placeholder-type {
+  font-family: var(--sk-font-mono);
+  color: var(--sk-fg);
+}
+.sk-placeholder-name {
+  color: var(--sk-muted);
+}
+.sk-placeholder-summary {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* -- text ------------------------------------------------------------------------------------- */
+
+.sk-text {
+  overflow-wrap: break-word;
+}
+.sk-text-plain {
+  white-space: pre-wrap;
+}
+.sk-text > :first-child {
+  margin-top: 0;
+}
+.sk-text > :last-child {
+  margin-bottom: 0;
+}
+.sk-text p {
+  margin: 0 0 0.5em;
+}
+.sk-text h1,
+.sk-text h2,
+.sk-text h3,
+.sk-text h4 {
+  margin: 0 0 0.35em;
+  line-height: 1.15;
+  font-weight: 600;
+}
+.sk-text h1 {
+  font-size: 1.6em;
+}
+.sk-text h2 {
+  font-size: 1.3em;
+}
+.sk-text h3 {
+  font-size: 1.1em;
+}
+.sk-text h4 {
+  font-size: 1em;
+}
+.sk-text ul,
+.sk-text ol {
+  margin: 0 0 0.5em;
+  padding-left: 1.3em;
+}
+.sk-text li {
+  margin: 0.15em 0;
+}
+.sk-text code {
+  font-family: var(--sk-font-mono);
+  font-size: 0.85em;
+  background: var(--sk-surface);
+  border-radius: var(--sk-radius);
+  padding: 0.05em 0.3em;
+}
+.sk-text pre {
+  margin: 0 0 0.5em;
+  padding: 0.5em 0.7em;
+  background: var(--sk-surface);
+  border-radius: var(--sk-radius);
+  font-size: 0.75em;
+  overflow: hidden;
+}
+.sk-text pre code {
+  background: none;
+  padding: 0;
+  font-size: 1em;
+}
+.sk-text a {
+  color: var(--sk-accent);
+}
+.sk-text blockquote {
+  margin: 0 0 0.5em;
+  padding-left: 0.8em;
+  border-left: 0.15em solid var(--sk-border);
+  color: var(--sk-muted);
+}
+.sk-text table {
+  border-collapse: collapse;
+  margin: 0 0 0.5em;
+}
+.sk-text th,
+.sk-text td {
+  padding: 0.2em 0.6em;
+  border-bottom: 1px solid var(--sk-border);
+  text-align: left;
+}
+.sk-text hr {
+  border: 0;
+  border-top: 1px solid var(--sk-border);
+  margin: 0.5em 0;
+}
+
+/* -- svg, image, video, custom ---------------------------------------------------------------- */
+
+.sk-svg,
+.sk-custom {
+  width: 100%;
+  height: 100%;
+}
+.sk-svg > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.sk-image,
+.sk-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* -- code ------------------------------------------------------------------------------------- */
+
+.sk-code {
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0.6em 0.9em;
+  background: var(--sk-surface);
+  border-radius: var(--sk-radius);
+  color: var(--sk-fg);
+  font-family: var(--sk-font-mono);
+  line-height: 1.45;
+  tab-size: 4;
+}
+.sk-code code {
+  display: block;
+  font: inherit;
+  white-space: pre;
+}
+.sk-line {
+  display: block;
+  margin: 0 -0.9em;
+  padding: 0 0.9em;
+}
+.sk-line.sk-on {
+  box-shadow: inset 0.2em 0 0 var(--sk-accent);
+}
+.sk-line.sk-off {
+  opacity: var(--sk-dim-opacity);
+}
+.sk-line-number {
+  display: inline-block;
+  min-width: 2ch;
+  margin-right: 1.2em;
+  text-align: right;
+  color: var(--sk-muted);
+  user-select: none;
+}
+.sk-code .hljs-keyword,
+.sk-code .hljs-built_in,
+.sk-code .hljs-type,
+.sk-code .hljs-literal,
+.sk-code .hljs-selector-tag,
+.sk-code .hljs-name {
+  color: var(--sk-accent);
+}
+.sk-code .hljs-string,
+.sk-code .hljs-regexp,
+.sk-code .hljs-symbol {
+  color: var(--sk-series-3);
+}
+.sk-code .hljs-number {
+  color: var(--sk-series-2);
+}
+.sk-code .hljs-attr,
+.sk-code .hljs-attribute,
+.sk-code .hljs-property {
+  color: var(--sk-series-4);
+}
+.sk-code .hljs-comment,
+.sk-code .hljs-quote,
+.sk-code .hljs-meta {
+  color: var(--sk-muted);
+  font-style: italic;
+}
+.sk-code .hljs-title,
+.sk-code .hljs-section {
+  font-weight: 600;
+}
+
+/* -- equation --------------------------------------------------------------------------------- */
+
+.sk-equation {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sk-equation-inline {
+  justify-content: flex-start;
+}
+.sk-equation .katex-display {
+  margin: 0;
+}
+.sk-equation-error {
+  font-family: var(--sk-font-mono);
+  font-size: 0.6em;
+  color: var(--sk-muted);
+  white-space: pre-wrap;
+}
+
+/* -- table ------------------------------------------------------------------------------------ */
+
+.sk-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sk-table th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.25em 0.8em;
+  border-bottom: 2px solid var(--sk-border);
+}
+.sk-table td {
+  padding: 0.25em 0.8em;
+  border-bottom: 1px solid var(--sk-border);
+}
+.sk-table td.sk-num {
+  text-align: right;
+}
+.sk-table tr.sk-on {
+  background-color: color-mix(in srgb, var(--sk-accent) 18%, transparent);
+}
+
+/* -- controls --------------------------------------------------------------------------------- */
+
+.sk-controls {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  width: 100%;
+  max-height: 100%;
+  padding: 0.7em 1em;
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  font-size: calc(var(--sk-font-size) * 0.6);
+  line-height: 1.3;
+}
+.sk-controls-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.5em;
+}
+.sk-controls-row > .sk-control {
+  flex: 1 1 0;
+}
+.sk-control {
+  display: grid;
+  grid-template-columns: minmax(5em, max-content) minmax(6em, 1fr) minmax(3.5em, max-content);
+  align-items: center;
+  gap: 0.8em;
+}
+.sk-control-value {
+  color: var(--sk-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.sk-range {
+  position: relative;
+  height: 1.6em;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+.sk-range-track {
+  position: relative;
+  width: 100%;
+  height: 0.25em;
+  border-radius: 999px;
+  background: var(--sk-border);
+}
+.sk-range-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: var(--sk-accent);
+}
+.sk-range-thumb {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  border-radius: 50%;
+  background: var(--sk-bg);
+  border: 0.15em solid var(--sk-accent);
+}
+.sk-range:focus-visible .sk-range-thumb {
+  box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--sk-accent) 35%, transparent);
+}
+.sk-toggle {
+  position: relative;
+  justify-self: start;
+  box-sizing: border-box;
+  width: 2.2em;
+  height: 1.2em;
+  padding: 0;
+  border: 1px solid var(--sk-border);
+  border-radius: 999px;
+  background: var(--sk-border);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.sk-toggle.sk-on {
+  background: var(--sk-accent);
+  border-color: var(--sk-accent);
+}
+.sk-toggle-knob {
+  position: absolute;
+  top: 0.1em;
+  left: 0.1em;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  background: var(--sk-bg);
+  transition: transform 0.15s;
+}
+.sk-toggle.sk-on .sk-toggle-knob {
+  transform: translateX(1em);
+}
+.sk-select {
+  justify-self: start;
+  font: inherit;
+  color: var(--sk-fg);
+  background: var(--sk-bg);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  padding: 0.15em 0.4em;
+}
+.sk-time {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.sk-time > .sk-range {
+  flex: 1 1 0;
+}
+.sk-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  padding: 0;
+  font: inherit;
+  color: var(--sk-fg);
+  background: var(--sk-bg);
+  border: 1px solid var(--sk-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sk-play:focus-visible,
+.sk-toggle:focus-visible,
+.sk-select:focus-visible {
+  outline: 2px solid var(--sk-accent);
+  outline-offset: 2px;
+}
+
+/* -- connector -------------------------------------------------------------------------------- */
+
+.sk-connector-label {
+  fill: var(--sk-fg);
+  font-family: var(--sk-font-body);
+  font-size: calc(var(--sk-font-size) * 0.55);
+  paint-order: stroke;
+  stroke: var(--sk-bg);
+  stroke-width: 0.4em;
+  stroke-linejoin: round;
+}
+
+/* -- overview, banner ------------------------------------------------------------------------- */
+
+.sk-overview {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4vh 4vw;
+  background: color-mix(in srgb, var(--sk-bg) 94%, transparent);
+  color: var(--sk-fg);
+  font-family: var(--sk-font-body);
+}
+.sk-overview-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.sk-overview-card {
+  aspect-ratio: 16 / 9;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  overflow: hidden;
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  cursor: pointer;
+}
+.sk-overview-card:hover,
+.sk-overview-card.sk-selected {
+  outline: 2px solid var(--sk-accent);
+  outline-offset: 2px;
+}
+.sk-overview-card.sk-current {
+  border-color: var(--sk-accent);
+}
+.sk-overview-number,
+.sk-overview-steps {
+  color: var(--sk-muted);
+  font-size: 13px;
+}
+.sk-overview-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sk-overview-steps {
+  margin-top: auto;
+}
+.sk-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 20;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: min(90vw, 820px);
+  padding: 10px 14px;
+  background: var(--sk-surface);
+  color: var(--sk-fg);
+  border: 1px solid var(--sk-border);
+  border-left: 4px solid var(--sk-accent);
+  border-radius: var(--sk-radius);
+  font: 14px/1.4 var(--sk-font-mono);
+}
+.sk-banner-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sk-banner-close {
+  flex: none;
+  padding: 0 4px;
+  font: 18px/1 var(--sk-font-body);
+  color: var(--sk-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sk-connection {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  z-index: 20;
+  font: 12px var(--sk-font-body);
+  color: var(--sk-muted);
+}
+
+/* -- notes window (?notes=1) ------------------------------------------------------------------ */
+
+.sk-notes {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 32px;
+  background: var(--sk-bg);
+  color: var(--sk-fg);
+  font-family: var(--sk-font-body);
+  font-size: 22px;
+  line-height: 1.45;
+}
+.sk-notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--sk-muted);
+  font-size: 16px;
+}
+.sk-notes-clock {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+.sk-notes-timer {
+  padding: 0;
+  font: inherit;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-fg);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sk-notes-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.sk-notes-body {
+  flex: 1 1 auto;
+}
+.sk-notes-body p {
+  margin: 0 0 0.6em;
+}
+.sk-notes-empty {
+  color: var(--sk-muted);
+}
+.sk-notes-next {
+  padding-top: 12px;
+  border-top: 1px solid var(--sk-border);
+  color: var(--sk-muted);
+}
+.sk-notes-label {
+  font-weight: 600;
+}
+
+/* -- print (?print=1) ------------------------------------------------------------------------- */
+
+html.sk-print-mode,
+html.sk-print-mode body {
+  height: auto;
+  overflow: auto;
+}
+html.sk-print-mode #stagekit-app {
+  position: static;
+}
+.sk-print {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  background: var(--sk-surface);
+}
+.sk-print-page {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--sk-border);
+}
+@media print {
+  html.sk-print-mode,
+  html.sk-print-mode body {
+    background: none;
+  }
+  .sk-print {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+  .sk-print-page {
+    width: var(--sk-page-w) !important;
+    height: var(--sk-page-h) !important;
+    box-shadow: none;
+    break-after: page;
+  }
+  .sk-print-page > .sk-canvas {
+    transform: none !important;
+  }
+}

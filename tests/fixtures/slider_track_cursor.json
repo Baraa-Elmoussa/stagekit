@@ -1,0 +1,306 @@
+{
+ "stagekit": 1,
+ "title": "slider, track and plot cursor",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9"
+  }
+ },
+ "params": {
+  "increment": {
+   "kind": "time",
+   "label": "Increment",
+   "value": 0,
+   "frames": 11,
+   "fps": 5.0,
+   "loop": false
+  },
+  "load": {
+   "kind": "slider",
+   "label": "Load [kN]",
+   "value": 2.0,
+   "min": 0.0,
+   "max": 10.0,
+   "step": 0.1
+  }
+ },
+ "buffers": {
+  "b1f045251a1d8c3e1": {
+   "dtype": "float32",
+   "shape": [
+    11
+   ],
+   "data": "AAAAADQh4zqmc4I79jTUO4fZFTxq3EM8/sJzPH+lkjzTIaw8tkPGPDb84Dw="
+  },
+  "b6520fbccf4cf42a0": {
+   "dtype": "float32",
+   "shape": [
+    11
+   ],
+   "data": "AAAAAMJiSkC9G49Ab0WvQMJiykAwRuJA9t73QJjdBUG9Gw9BEcoXQQAAIEE="
+  }
+ },
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Load-displacement",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "row-1",
+      "props": {
+       "gap": null,
+       "weights": null,
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "plot",
+        "name": "plot",
+        "props": {
+         "series": [
+          {
+           "kind": "line",
+           "name": "lp",
+           "x": {
+            "$ref": "b1f045251a1d8c3e1"
+           },
+           "y": {
+            "$ref": "b6520fbccf4cf42a0"
+           },
+           "y2": null,
+           "label": "P(u)",
+           "color": null,
+           "width": null,
+           "dashed": false,
+           "size": null
+          }
+         ],
+         "x": "u [m]",
+         "y": "P [kN]",
+         "xrange": null,
+         "yrange": null,
+         "xscale": "linear",
+         "yscale": "linear",
+         "cursor": {
+          "param": "increment",
+          "x": {
+           "$track": {
+            "param": "increment",
+            "at": [
+             0.0,
+             1.0,
+             2.0,
+             3.0,
+             4.0,
+             5.0,
+             6.0,
+             7.0,
+             8.0,
+             9.0,
+             10.0
+            ],
+            "values": {
+             "$ref": "b1f045251a1d8c3e1"
+            },
+            "interp": "linear"
+           }
+          },
+          "series": "lp"
+         },
+         "legend": false,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "column",
+        "name": "column-2",
+        "props": {
+         "gap": null,
+         "weights": null,
+         "align": "stretch",
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": [
+         {
+          "type": "text",
+          "name": "load-value",
+          "props": {
+           "text": {
+            "$param": "load"
+           },
+           "format": "plain",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "caption",
+          "props": {
+           "text": {
+            "$track": {
+             "param": "increment",
+             "at": [
+              0.0,
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0,
+              6.0,
+              7.0,
+              8.0,
+              9.0,
+              10.0
+             ],
+             "values": [
+              "increment 0",
+              "increment 1",
+              "increment 2",
+              "increment 3",
+              "increment 4",
+              "increment 5",
+              "increment 6",
+              "increment 7",
+              "increment 8",
+              "increment 9",
+              "increment 10"
+             ],
+             "interp": "step"
+            }
+           },
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": 1.0,
+           "at": null
+          },
+          "children": []
+         },
+         {
+          "type": "text",
+          "name": "fading",
+          "props": {
+           "text": "fades with the load",
+           "format": "markdown",
+           "size": null,
+           "align": "left",
+           "color": null,
+           "visible": true,
+           "opacity": {
+            "$track": {
+             "param": "load",
+             "at": [
+              0.0,
+              10.0
+             ],
+             "values": [
+              0.2,
+              1.0
+             ],
+             "interp": "linear"
+            }
+           },
+           "at": null
+          },
+          "children": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "controls",
+      "name": "controls-1",
+      "props": {
+       "params": [
+        "increment",
+        "load"
+       ],
+       "direction": "column",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "increment": 10
+     },
+     "duration": 2.0,
+     "ease": "linear"
+    }
+   ]
+  }
+ ]
+}

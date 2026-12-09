@@ -1,0 +1,4 @@
+{
+  "//": "Lets `npm --prefix frontend exec vue-tsc -- --noEmit` (run from the project root) check the frontend.",
+  "extends": "./frontend/tsconfig.json"
+}
