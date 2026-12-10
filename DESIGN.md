@@ -265,3 +265,119 @@ payload size, frame time), `shot deck.py --slide 3 --step 1 -o s.png`, `sheet de
   (including the contract), make the smallest change, and list it in your report.
 - No git commits. Do not create a git repository.
 - Verify before you report: run the tests you wrote, and say plainly what you did not verify.
+
+## 10. Version 0.2: shapes, timing, presenter tools, exports
+
+Sections 1 to 9 still hold, rule 1 (style-neutral, mechanisms only) above all. This section is the
+brief for the second build. Where it is silent, the agent owning the contract (WP10) decides and
+writes the decision in `docs/contract.md`; everyone else follows `docs/contract.md`.
+
+Existing decks must behave exactly as before: every new field has a default that changes nothing.
+
+### 10.1 Shapes
+
+One new wire element, `shape`, with a `kind`. Python gives it as `Shape(kind=...)` and as thin
+helpers with flat names (`Box`, `Ellipse`, `Line`, `Arrow`, `Polygon`, `Brace`, `Callout`,
+`Highlight`), each documented in `api`.
+
+- Box kinds (`rect`, `ellipse`, `brace`) fill their box: a layout slot, or `at=[x, y, w, h]`.
+  `radius` rounds a rect. `text` is Markdown with inline math, centred inside.
+- Path kinds (`line`, `arrow`, `polygon`) take `points` in canvas coordinates, take no layout
+  space and are drawn in the overlay above the slide (as connectors are). Arrow heads: `head` =
+  `end | start | both | none`.
+- `Callout(text, target=...)`: a text box with a leader to a target, which is a canvas point or an
+  anchor (the anchors connectors already use: an element name, an svg id, a viewer label).
+- `Highlight(around=anchor, pad=...)`: a frame that follows the box of an anchor, including while
+  that element moves (layout, morph, steps).
+- Every visual prop is settable by steps and bindable to params, and tweens: `at`, `points`,
+  `fill`, `stroke`, `stroke_width`, `opacity`, `rotation`, `progress` (0..1, the fraction of the
+  outline drawn). Check whether `at` is settable on the other elements; make it so for all.
+- Defaults come from theme tokens (stroke = `fg`, no fill, highlight = `accent`). No new colours
+  hard-coded outside the theme.
+- Drawn as SVG. Morph pairs shapes by name like any element.
+
+### 10.2 Timing
+
+- Step gains `trigger`: `click` (default) | `with` | `after`, and `delay` (seconds, default 0).
+  `with` starts when the previous step starts (plus delay); `after` starts when the previous step
+  ends (plus delay).
+- **Stops.** A stop is a click step and the `with`/`after` steps that follow it. Steps before the
+  first click step belong to stop 0 and play when the slide is entered forward. Every position in
+  the system counts stops, not steps: the URL hash, the notes window, `shot --step`, `sheet`,
+  `check`, print. A deck with no `with`/`after` steps has stops equal to steps, as today.
+- A stop is one timeline. Going back plays the whole timeline mirrored (value at `t` is the
+  forward value at `T - t`). Arriving sets the end state at once. A click while a stop is still
+  playing must leave a consistent state with no visible jump of what is already moving; WP12
+  decides how and documents it.
+- Slide gains `advance`: seconds or null. Not null: the deck goes on by itself that long after the
+  slide's last stop has finished. Deck gains `loop` (after the last slide, the first).
+- **Effects.** `element.enter(effect, ...)`, `element.exit(effect, ...)` and
+  `element.emphasize(effect, ...)` return patches for `slide.step`. Enter and exit effects:
+  `fade`, `fly` (with a side), `zoom`, `wipe` (with a side). Emphasis: `pulse`, `flash`. An
+  element whose first effect is an enter is hidden before it (Python works this out; the user does
+  not also write `visible=False`). Effects animate only `transform`, `opacity` and `clip-path` of
+  the element wrapper. They reverse exactly like any step. Drawing a shape on is its `progress`.
+- **Capture clock** (for video export). With `?capture=1` nothing in the runtime reads real time:
+  tweens, effects, transitions, Time params, videos and auto-advance all follow a manual clock.
+  `window.__stagekit_capture = { ready, goto(slide, stop), play("next" | "previous"), advance(dt),
+  idle() }`: `ready` is a promise; `goto` and `advance` return promises that resolve once the page
+  is fully drawn at the new time; `play` starts what a key press would and returns its duration in
+  seconds; `idle()` is true when nothing is left to play. WP12 owns it; WP14 uses it.
+
+### 10.3 Presenter tools
+
+- Keys in the deck window: `l` laser pointer, `p` pen, `e` removes the last stroke, `c` clears the
+  slide's strokes, `b` black screen, `w` white screen. Escape leaves a tool before it opens the
+  overview. Strokes belong to a slide, live in memory, in canvas coordinates.
+- The notes window becomes a presenter view: a live picture of the current state and of the next
+  state, the notes, slide and stop counters, elapsed time with pause and reset, the clock.
+- Pointing or drawing on the current-state picture in the notes window shows on the deck window
+  (and the other way round), through the existing notes channel.
+- Slide gains `time`: planned seconds or null. The presenter view shows time on this slide against
+  the plan, and how far ahead or behind the talk is.
+- Rehearsal: a mode of the presenter view that records the time spent on each slide and stop, and
+  at the end gives them as JSON and as a Python snippet. Python applies them with one call (WP10
+  names it), optionally as `advance` times.
+- New theme tokens for the pointer and the pen; plain defaults.
+- The presenter view must cost the deck window nothing: no work in the deck window for pictures
+  shown in the other one.
+
+### 10.4 Exports
+
+Three commands and three functions (`sk.pdf`, `sk.video`, `sk.pptx`), all through installed Chrome
+over the DevTools protocol, like `shot`.
+
+- `python -m stagekit pdf talk.py -o talk.pdf`: prints the print page; one page per stop
+  (`--steps all`, default) or per slide (`--steps last`); page size = canvas; text stays text.
+- `python -m stagekit video talk.py -o talk.mp4`: plays the deck on the capture clock and records
+  frames. `--slide`, `--from`, `--to`, `--fps` (30), `--scale`, `--hold` (seconds at each stop),
+  `--seconds` (for a slide that plays a Time param). `.mp4`, `.webm` and `.gif` through `ffmpeg`
+  (PATH, or `STAGEKIT_FFMPEG`); `--frames DIR` writes PNGs and needs no ffmpeg. A clear error says
+  how to get ffmpeg when it is missing.
+- `python -m stagekit pptx talk.py -o talk.pptx`: one picture per stop or per slide, full bleed,
+  slide size from the canvas, notes as speaker notes, the slide title as the picture's alt text.
+  Needs the optional extra `stagekit[pptx]` (python-pptx); the core still depends on numpy only.
+- All three accept `--param name=value` and the deck's bake grid, as `shot` does.
+
+### 10.5 Work packages (0.2)
+
+| WP | owns | stage |
+|---|---|---|
+| WP10 contract and Python API | `_contract.py`, `elements.py`, `document.py`, `params.py`, `theme.py`, `validate.py`, `catalog.py`, generated files, `tests/fixtures`, Python tests of these, `docs/contract.md` | A |
+| WP11 shapes in the runtime | `frontend/src/elements/shape*.ts` and their tests; one registration line in `elements/index.ts` | B |
+| WP12 timing engine | `frontend/src/core/{steps,tween,animate,deck,stage,slide,transitions,print,shot,boot}.ts`, new `core/effects.ts`, `core/capture.ts`, their tests | B |
+| WP13 presenter tools | `frontend/src/core/notes.ts`, new `core/{pointer,pen,blank,presenter,rehearse}.ts`, their tests; small local edits in `stage.ts` for keys and mounting | B |
+| WP14 exports | new `src/stagekit/export/{pdf,video,pptx}.py`, `__main__.py`, `export/__init__.py`, their tests, `pyproject.toml` extra | B |
+| WP15 integration | runtime build, examples, docs, README, CHANGELOG, measurements | C |
+
+Rules for this build, on top of section 9:
+
+- The repository is now under git on the branch `presenter-features`. Do not commit, stash, reset
+  or switch branches. `git diff` and `git status` are fine.
+- In stage B four agents work at once. Edit files you do not own only where the table says so, as
+  small local edits: read the file again right before each edit, never rewrite or reformat it.
+- Never write `src/stagekit/runtime/` or `frontend/dist/` in stage B. Build your own runtime with
+  `npm --prefix frontend run build -- --outDir <your scratchpad>/runtime --emptyOutDir` and point
+  Python at it with the environment variable `STAGEKIT_RUNTIME=<that folder>` (WP10 adds it).
+- Tests first for every behaviour; look at your own screenshots; say plainly what you did not
+  verify.

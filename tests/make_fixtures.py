@@ -440,6 +440,166 @@ def baked_two_params():
     return bake_document(app.document(), {"a": 3, "b": 3})
 
 
+def element_shape():
+    """Every shape kind: box kinds in a layout and at a box, canvas kinds over the slide, steps on their props."""
+    d = deck("shape")
+    s = d.slide("Box kinds")
+    box = sk.Box("**A** box", radius=12, fill="#f4f4f4", name="box")
+    ellipse = sk.Ellipse("$x^2$", stroke="#0072b2", stroke_width=3, name="ellipse")
+    brace = sk.Brace("$n$ blocks", direction="down", name="brace")
+    pinned = sk.Box(at=(1200, 640, 240, 160), rotation=15, dashed=True, progress=0, name="pinned")
+    side = sk.Brace(direction="right", at=(1100, 200, 60, 300), name="side")
+    s.add(sk.Row(box, ellipse, brace, name="row"), sk.Text("caption", name="caption"), pinned, side)
+    s.step(pinned.set(progress=1), duration=1.0, ease="linear")
+    s.step(
+        box.set(fill="#0072b2", color="#ffffff", radius=40, text="**B** box"),
+        pinned.set(at=[1100, 600, 320, 200], rotation=-10),
+    )
+    s.step(ellipse.set(stroke=None, stroke_width=None, dashed=True, size=48))
+    c = d.slide("Canvas kinds")
+    line = sk.Line([(100, 700), (500, 700), (500, 820)], name="line")
+    arrow = sk.Arrow([(600, 700), (900, 820)], progress=0, stroke="#d55e00", stroke_width=4, name="arrow")
+    both = sk.Arrow([(950, 700), (1250, 700)], head="both", name="both")
+    tri = sk.Polygon([(1300, 600), (1500, 600), (1400, 800)], fill="#0072b240", name="tri")
+    target = sk.Text("target", name="target")
+    callout = sk.Callout("a *note*", target=target, at=(1150, 120, 300, 100), radius=8, fill="#ffffff", name="callout")
+    to_point = sk.Callout("here", target=(300, 300), at=(500, 150, 160, 80), name="to-point")
+    frame = sk.Highlight(target, pad=6, name="frame")
+    c.add(target, line, arrow, both, tri, callout, to_point, frame)
+    c.step(arrow.set(progress=1), callout.set(progress=0), duration=1.2)
+    c.step(line.set(points=[(100, 650), (450, 750), (500, 820)], rotation=5), tri.set(fill=None, stroke="#009e73"))
+    c.step(frame.set(pad=16, radius=8, stroke="#d55e00"), callout.set(at=[1100, 300, 360, 120]))
+    return d
+
+
+def shape_anchors():
+    """Callouts and highlights on every kind of anchor; a highlight following a moving element; dynamic shape props."""
+    d = deck("shape anchors")
+    s = d.slide("Anchors")
+    t = sk.Time("t", frames=3, fps=2)
+    level = sk.Slider("level", 0.0, 1.0, value=0.5)
+    code = sk.Code("a = 1\nb = a + 1\nc = b * 2", name="src")
+    fig = sk.Svg(SVG, name="fig")
+    eq = sk.Equation(r"{{H}} = \frac{ {{w}} L^2 }{ 8 {{f}} }", name="eq")
+    view = sk.Viewer(box(), sk.label("top", [0.5, 0.5, 1.0], name="tip"), view="front", name="view")
+    mover = sk.Text("moves", at=(100, 760, 200, 60), name="mover")
+    s.add(
+        sk.Row(sk.Column(code, eq), fig, view),
+        mover,
+        sk.Highlight((code, 2), pad=4, name="hl-line"),
+        sk.Highlight((fig, "hinge"), name="hl-svg"),
+        sk.Highlight({"element": eq, "part": "H"}, radius=6, name="hl-term"),
+        sk.Highlight(mover, name="hl-mover"),
+        sk.Callout("label", target=(view, "tip"), at=(1250, 60, 200, 70), name="to-label"),
+        sk.Callout("point", target={"element": view, "point": [1, 0, 0]}, at=(1250, 760, 200, 70), name="to-3d"),
+        sk.Callout(
+            "term", target={"element": eq, "part": "w", "side": "bottom"}, at=(400, 640, 200, 70), name="to-term"
+        ),
+        sk.Arrow(
+            sk.Track(t, np.array([[[700, 800], [900, 700]], [[700, 800], [950, 650]], [[700, 820], [1000, 600]]])),
+            name="moving",
+        ),
+        sk.Line(
+            [(1100, 820), (1500, 820)], progress=level, stroke=sk.Track(level, ["#000000", "#d55e00"]), name="bound"
+        ),
+        sk.Controls(t, level, at=(1100, 840, 400, 50)),
+    )
+    s.step(mover.set(at=[600, 760, 300, 80]), duration=1.0)
+    s.step(t=2, level=1.0, duration=1.5, ease="linear")
+    return d
+
+
+def shape_morph():
+    """Shapes paired by name across a morph transition."""
+    d = deck("shape morph")
+    a = d.slide("Before")
+    a.add(
+        sk.Box("block", at=(100, 300, 300, 200), fill="#f4f4f4", name="block"),
+        sk.Arrow([(450, 400), (700, 400)], name="push"),
+        sk.Text("goal", at=(800, 350, 200, 100), name="goal"),
+        sk.Highlight("goal", name="ring"),
+    )
+    b = d.slide("After", transition="morph")
+    b.add(
+        sk.Box("block", at=(900, 500, 400, 250), fill="#f4f4f4", name="block"),
+        sk.Arrow([(450, 600), (850, 600)], stroke="#d55e00", name="push"),
+        sk.Text("goal", at=(1200, 150, 200, 100), name="goal"),
+        sk.Highlight("goal", name="ring"),
+    )
+    return d
+
+
+def timing():
+    """Stops: steps before the first click (stop 0), click steps followed by with / after chains, delays."""
+    d = deck("timing")
+    t = sk.Time("t", frames=10, fps=10)
+    s = d.slide("Chains", time=45)
+    a, b, c, e = (sk.Text(x, name=x) for x in ("a", "b", "c", "e"))
+    s.add(sk.Row(a, b, c, e), sk.Controls(t))
+    s.step(a.set(opacity=0.5), duration=0.5, trigger="after")  # stop 0, plays on entering forward
+    s.step(b.set(opacity=0.5), duration=0.5, trigger="with", delay=0.25)  # stop 0, 0.25 s after a starts
+    s.step(c.set(opacity=0.5), duration=1.0)  # click: stop 1
+    s.step(t=9, duration=1.0, trigger="with")  # with c
+    s.step(e.set(opacity=0.5), duration=0.5, trigger="after", delay=0.5)  # 0.5 s after the time step ends
+    s.step(a.set(opacity=1.0), duration=0.6, delay=1.0)  # click with a delay: stop 2
+    s.step(b.set(opacity=1.0), c.set(opacity=1.0), duration=0.4, trigger="after")
+    plain = d.slide("Clicks only", time=15)  # every step a click: stops = steps, as in 0.1
+    x = sk.Text("x", name="x")
+    plain.add(x)
+    plain.step(x.set(opacity=0.5))
+    plain.step(x.set(opacity=0.25), duration=0)
+    auto = d.slide("Stop 0 only")  # no click step: one stop (0)
+    y = sk.Text("y", name="y")
+    auto.add(y)
+    auto.step(y.set(opacity=0.5), trigger="with", delay=0.5)
+    auto.step(y.set(opacity=0.0), trigger="after")
+    return d
+
+
+def effects():
+    """Enter, exit and emphasis effects: every effect and side, hidden before a first enter, chains of effects."""
+    d = deck("effects")
+    s = d.slide("Enter")
+    names = ["fade", "fly-left", "fly-right", "fly-top", "fly-bottom", "zoom", "wipe-left", "wipe-right", "wipe-top"]
+    items = {n: sk.Text(n, name=n) for n in names}
+    s.add(sk.Grid(*items.values(), columns=3, name="grid"))
+    s.step(items["fade"].enter("fade"), trigger="with")  # stop 0: fades in when the slide is entered forward
+    s.step(*(items[f"fly-{side}"].enter("fly", side=side) for side in ("left", "right", "top", "bottom")), duration=0.8)
+    s.step(items["zoom"].enter("zoom"), items["wipe-left"].enter("wipe"), duration=0.5)
+    s.step(items["wipe-right"].enter("wipe", side="right"), trigger="after")
+    s.step(items["wipe-top"].enter("wipe", side="top"), trigger="with", delay=0.2)
+    s.step(items["fade"].emphasize("pulse"), items["zoom"].emphasize("flash"), duration=0.6)
+    e = d.slide("Exit and again")
+    old = sk.Text("shown first, then exits", name="old")
+    again = sk.Text("enters, exits, enters again", name="again")
+    group = sk.Column(sk.Text("one"), sk.Text("two"), name="group")
+    arrow = sk.Arrow([(200, 800), (600, 800)], progress=0, name="arrow")
+    e.add(old, again, group, arrow)
+    e.step(old.exit("fly", side="right"), again.enter("fade"), duration=0.8)
+    e.step(again.exit("wipe", side="bottom"), group.enter("wipe", side="left"))
+    e.step(again.enter("zoom"), arrow.enter("fade"), arrow.set(progress=1), duration=1.0)
+    e.step(group.emphasize("pulse"), trigger="after")
+    e.step(group.exit("fade"), old.enter("fade"), arrow.exit("fly", side="top"))
+    return d
+
+
+def advance_loop():
+    """A looping deck that runs by itself: slides with advance, planned times, a slide with clicks."""
+    d = sk.Deck("advance and loop", loop=True)
+    a = d.slide("Plays by itself", advance=2.0, time=20)
+    title = sk.Text("# Runs by itself", name="title")
+    sub = sk.Text("then goes on", name="sub")
+    a.add(title, sub)
+    a.step(sub.enter("fade"), trigger="after", delay=0.5)
+    b = d.slide("Clicks, then advance", advance=0.5, time=30)
+    item = sk.Text("one more", name="item")
+    b.add(sk.Text("first"), item)
+    b.step(item.enter("fly", side="left"))
+    c = d.slide("Last, back to the first", advance=3.0, transition="slide")
+    c.add(sk.Text("the end"))
+    return d
+
+
 DOCUMENTS = {
     "element_text": element_text,
     "element_svg": element_svg,
@@ -454,6 +614,12 @@ DOCUMENTS = {
     "element_controls": element_controls,
     "element_connector": element_connector,
     "element_custom": element_custom,
+    "element_shape": element_shape,
+    "shape_anchors": shape_anchors,
+    "shape_morph": shape_morph,
+    "timing": timing,
+    "effects": effects,
+    "advance_loop": advance_loop,
     "slider_track_cursor": slider_track_cursor,
     "rigid_bodies": rigid_bodies,
     "morph": morph,
@@ -499,17 +665,104 @@ def text_of(data: dict) -> str:
     return json.dumps(data, indent=1) + "\n"
 
 
+def _js_numbers(value):
+    """Whole floats as integers, as JavaScript writes them (``5.0`` is ``5``)."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_js_numbers(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _js_numbers(v) for k, v in value.items()}
+    return value
+
+
+def timings_text(data: dict) -> str:
+    """The rehearsal JSON exactly as the presenter view writes it: ``JSON.stringify(timings, null, 1)``."""
+    return json.dumps(_js_numbers(data), indent=1)
+
+
+# ----------------------------------------------------------------------------------------------
+# timing: stops, schedules and presence of every slide of every fixture (Python is the reference)
+# ----------------------------------------------------------------------------------------------
+
+TIMELINE_CASES = FRAMES / "timeline_cases.json"
+TIMINGS = FRAMES / "timings.json"
+
+
+def build_timeline_cases(documents: dict[str, dict] | None = None) -> dict:
+    """For every slide of every fixture: its stops, the schedule and duration of each stop, hidden elements."""
+    from stagekit.document import hidden_elements
+    from stagekit.document import slide_stops
+    from stagekit.document import stop_schedule
+    from stagekit.document import stop_steps
+
+    documents = build_documents() if documents is None else documents
+    cases = []
+    for name, data in documents.items():
+        for index, slide in enumerate(data["slides"]):
+            stops = slide_stops(slide)
+            schedules = [
+                [[round(x, 9) for x in pair] for pair in stop_schedule([slide["steps"][i] for i in stop])]
+                for stop in stops
+            ]
+            cases.append(
+                {
+                    "fixture": name,
+                    "slide": index,
+                    "name": slide["name"],
+                    "stops": stops,
+                    "schedules": schedules,
+                    "durations": [max((end for _, end in s), default=0.0) for s in schedules],
+                    "steps_applied": [stop_steps(slide, p) for p in range(len(stops))],
+                    "hidden_before": hidden_elements(slide, 0),
+                    "hidden": [hidden_elements(slide, stop_steps(slide, p)) for p in range(len(stops))],
+                }
+            )
+    return {
+        "description": (
+            "Stops of every slide of every fixture (docs/contract.md section 5), computed by stagekit.document: "
+            "stops = 0-based step indices of each stop (stop 0 first, possibly empty); schedules = [start, end] "
+            "in seconds from the start of the stop for each of its steps; durations = the end of each stop's "
+            "timeline; steps_applied = steps applied at each position; hidden_before = elements effects hide "
+            "before any step; hidden = elements effects hide at each position"
+        ),
+        "cases": cases,
+    }
+
+
+def build_timings() -> dict:
+    """The rehearsal JSON of the presenter view (docs/contract.md section 10) for the ``timing`` fixture."""
+    return {
+        "stagekit": "timings",
+        "version": 1,
+        "title": "timing",
+        "slides": [
+            {"name": "slide-1", "seconds": 23.4, "stops": [5.0, 12.4, 6.0]},
+            {"name": "slide-2", "seconds": 9.5, "stops": [3.0, 4.5, 2.0]},
+            {"name": "slide-3", "seconds": 0.0, "stops": [0.0]},
+        ],
+    }
+
+
+def write_timing_frames(documents: dict[str, dict]) -> None:
+    FRAMES.mkdir(parents=True, exist_ok=True)
+    TIMELINE_CASES.write_text(text_of(build_timeline_cases(documents)), encoding="utf-8")
+    TIMINGS.write_text(timings_text(build_timings()), encoding="utf-8")
+
+
 def main() -> int:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     for old in FIXTURES.glob("*.json"):
         old.unlink()
-    for name, data in build_documents().items():
+    documents = build_documents()
+    for name, data in documents.items():
         (FIXTURES / f"{name}.json").write_text(text_of(data), encoding="utf-8")
     frame, expected = build_frame()
     FRAMES.mkdir(parents=True, exist_ok=True)
     (FRAMES / "update.bin").write_bytes(frame)
     (FRAMES / "update.json").write_text(text_of(expected), encoding="utf-8")
-    print(f"wrote {len(DOCUMENTS)} documents and 1 frame to {FIXTURES}")
+    write_timing_frames(documents)
+    print(f"wrote {len(DOCUMENTS)} documents, 1 frame, timeline cases and timings to {FIXTURES}")
     write_screw_cases()  # WP2
     write_track_cases()
     return 0

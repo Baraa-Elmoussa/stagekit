@@ -3,8 +3,11 @@
 Static checks: the script runs and builds a document; the schema and cross references
 (:func:`stagekit.validate_document`); live values a static export would have to bake; payload size
 in total and per slide; the size of every ``$track`` (baked grids included); sidecar buffer files
-of a folder export. Headless checks (unless ``browser=False``): every slide and step is opened in
-shot mode and its report read (overflow, console errors, ``frame_ms``, ``ready_ms``).
+of a folder export; elements that enter while their own opacity is 0 (``invisible-enter``).
+Headless checks (unless ``browser=False``): every slide and step is opened in shot mode and its
+report read (overflow, console errors, ``frame_ms``, ``ready_ms``). Under a software WebGL renderer
+(SwiftShader, as headless Chrome uses) frame times are CPU times: ``frame-time`` is reported only
+when ``max_frame_ms`` is given explicitly.
 
 Each problem is ``{"level": "error" | "warn", "slide": int | None, "step": int | None,
 "element": str | None, "kind": str, "message": str}`` (``slide`` is 1-based). Thresholds produce
@@ -117,6 +120,37 @@ def _nodes(node: dict) -> list[dict]:
     return out
 
 
+def _invisible_enters(slide: dict, index: int) -> list[dict]:
+    """Elements that an enter shows while their own opacity is 0, with no later step raising it before they leave."""
+    from ..document import slide_stops
+
+    nodes = {node["name"]: node for node in _nodes(slide["root"])}
+    steps = slide["steps"]
+    stop_of = {i: p for p, stop in enumerate(slide_stops(slide)) for i in stop}
+    out = []
+    for k, step in enumerate(steps):
+        for effect in step.get("effects", []):
+            name = effect["element"]
+            if effect["kind"] != "enter" or name not in nodes:
+                continue
+            opacity = nodes[name]["props"].get("opacity", 1.0)
+            for earlier in steps[: k + 1]:
+                opacity = earlier["set"].get(f"{name}.opacity", opacity)
+            values = [opacity]
+            for later in steps[k + 1 :]:
+                if any(e["element"] == name and e["kind"] == "exit" for e in later.get("effects", [])):
+                    break
+                values.append(later["set"].get(f"{name}.opacity", values[-1]))
+            if all(isinstance(v, (int, float)) and not isinstance(v, bool) and v <= 0 for v in values):
+                text = (
+                    f"{name!r} enters ({effect['effect']}, step {k + 1}) while its own opacity is 0, and no later "
+                    "step raises it: it never shows. An element whose first effect is an enter is hidden before it "
+                    "by itself: remove opacity=0, or set its opacity in a step"
+                )
+                out.append(problem("warn", "invisible-enter", text, slide=index, step=stop_of.get(k, 0), element=name))
+    return out
+
+
 def static_problems(
     data: dict,
     *,
@@ -171,6 +205,7 @@ def static_problems(
             )
         )
     for index, slide in enumerate(data["slides"], start=1):
+        problems += _invisible_enters(slide, index)
         found: set[str] = set()
         _refs(slide, found)
         size = len(json.dumps(slide, separators=(",", ":"))) + sum(_b64(sizes.get(k, 0)) for k in found)
@@ -253,10 +288,14 @@ def static_problems(
 # ----------------------------------------------------------------------------------------------
 
 
-def report_problems(reports: list[dict], thresholds: Mapping[str, float] | None = None) -> list[dict]:
+def report_problems(
+    reports: list[dict], thresholds: Mapping[str, float] | None = None, *, frame_time: bool = True
+) -> list[dict]:
     """Problems found in shot-mode reports (overflow, console errors, frame and ready time).
 
-    The same problem on several steps of a slide is reported once, at the first step.
+    The same problem on several steps of a slide is reported once, at the first step. With
+    ``frame_time=False`` (a software WebGL renderer and no explicit ``max_frame_ms``) frame times
+    are not judged.
 
     Examples
     --------
@@ -290,7 +329,7 @@ def report_problems(reports: list[dict], thresholds: Mapping[str, float] | None 
             level = "error" if entry.get("level") == "error" else "warn"
             add(problem(level, "console", str(entry.get("message", "")), slide, step))
         frame = r.get("frame_ms")
-        if frame is not None and frame > limits["max_frame_ms"]:
+        if frame_time and frame is not None and frame > limits["max_frame_ms"]:
             add(
                 problem(
                     "warn",
@@ -307,8 +346,12 @@ def report_problems(reports: list[dict], thresholds: Mapping[str, float] | None 
     return problems
 
 
-def _browser_problems(page: Any, timeout: float, thresholds: Mapping[str, float]) -> list[dict]:
+def _browser_problems(
+    page: Any, timeout: float, thresholds: Mapping[str, float], frame_limit: bool = False
+) -> list[dict]:
+    """Headless problems; ``frame_limit``: ``max_frame_ms`` was given explicitly (judged under any renderer)."""
     from .shot import Browser
+    from .shot import software_renderer
 
     problems: list[dict] = []
     reports = []
@@ -325,6 +368,8 @@ def _browser_problems(page: Any, timeout: float, thresholds: Mapping[str, float]
         has_viewer = any(node["type"] == "viewer" for slide in page.data["slides"] for node in _nodes(slide["root"]))
         if has_viewer and not tab.webgl():
             problems.append(problem("warn", "webgl", "headless Chrome has no WebGL here: viewers cannot draw"))
+        # software WebGL (SwiftShader) draws on the CPU: its frame times say nothing about a graphics card
+        frame_time = frame_limit or not software_renderer(tab.webgl_renderer())
         for index, step in page.positions():
             try:
                 reports.append(tab.load(page.url, index, step, timeout=timeout))
@@ -332,7 +377,7 @@ def _browser_problems(page: Any, timeout: float, thresholds: Mapping[str, float]
                 problems.append(problem("error", "timeout", str(error), index, step))
             except Exception as error:
                 problems.append(problem("error", "browser", f"{type(error).__name__}: {error}", index, step))
-    return problems + report_problems(reports, thresholds)
+    return problems + report_problems(reports, thresholds, frame_time=frame_time)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -365,7 +410,9 @@ def check(
     timeout : float, optional
         Seconds to wait for each slide to be ready.
     thresholds : dict, optional
-        Overrides of :data:`THRESHOLDS`.
+        Overrides of :data:`THRESHOLDS`. Under a software WebGL renderer (SwiftShader, which
+        headless Chrome uses on most machines) frame time is judged only when ``max_frame_ms`` is
+        given here.
 
     Returns
     -------
@@ -464,7 +511,7 @@ def check(
         return problems
     try:
         with open_source(target, bake=None, object=object) as page:
-            problems += _browser_problems(page, timeout, limits)
+            problems += _browser_problems(page, timeout, limits, frame_limit="max_frame_ms" in (thresholds or {}))
     except Exception as error:
         problems.append(problem("error", "browser", f"could not open the deck: {type(error).__name__}: {error}"))
     return problems

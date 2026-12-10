@@ -141,10 +141,10 @@ and `caption` and sends the results back. Every combination of the three control
 **Baked** (`save(bake=...)` or `build --bake`): the functions are called over a grid of parameter
 values when the page is written, and the results become tracks. The page then works offline,
 with no Python. Give the grid to the deck once, `App(..., bake={"load": 21, "exaggerate": [True]})`
-or `Deck(..., bake=...)`, and `save()`, `build`, `check`, `shot` and `sheet` all use it whenever
-they get no bake of their own (`serve` ignores it). A function bound in two places with the same
-parameters is called once per grid point. The bake specification says how to sample each
-parameter:
+or `Deck(..., bake=...)`, and `save()`, `build`, `check`, `shot`, `sheet`, `pdf`, `video` and
+`pptx` all use it whenever they get no bake of their own (`serve` ignores it). A function bound in
+two places with the same parameters is called once per grid point. The bake specification says
+how to sample each parameter:
 
 | you write | meaning |
 |---|---|

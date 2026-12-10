@@ -757,6 +757,8 @@ export class LabelItem extends Item<LabelObject> {
   private readonly el: HTMLDivElement | null = null;
   private transform = "";
   private onScreen = true;
+  /** The text box drawn at the last projection, in px of the viewer box (top left origin), or null when hidden. */
+  private drawnBox: [number, number, number, number] | null = null;
   /** The text box in logical px (measured once per text and size; estimated where there is no layout). */
   private boxSize: [number, number] | null = null;
 
@@ -853,18 +855,30 @@ export class LabelItem extends Item<LabelObject> {
       this.onScreen = onScreen;
       this.el.style.visibility = onScreen && this.shown ? "" : "hidden";
     }
-    if (!onScreen) return;
+    if (!onScreen) {
+      this.drawnBox = null;
+      return;
+    }
     const [minX, maxX, minY, maxY] = this.extent();
     const ax = ((_p.x + 1) / 2) * width;
     const ay = ((1 - _p.y) / 2) * height;
     // the text box, moved back inside the viewer box where it would stick out (never past its far side)
     const x = Math.max(0, Math.min(ax + minX, width - (maxX - minX)));
     const y = Math.max(0, Math.min(ay + minY, height - (maxY - minY)));
+    this.drawnBox = [x, y, maxX - minX, maxY - minY];
     const transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
     if (transform !== this.transform) {
       this.el.style.transform = transform;
       this.transform = transform;
     }
+  }
+
+  /**
+   * The label's text box as drawn at the last projection, in px of the viewer box (what a highlight
+   * around the label frames); null before the first projection, or while the label is not drawn.
+   */
+  screenBox(): [number, number, number, number] | null {
+    return this.shown && this.hasAnchor ? this.drawnBox : null;
   }
 
   expandBounds(box: Box3, matrix: Matrix4 | null): void {

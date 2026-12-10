@@ -19,7 +19,7 @@ Columns:
 Every element also takes `name`: letters, digits, `_` and `-`, unique on a slide. The same
 name on two slides pairs the elements for a `morph` transition.
 
-Contents: [`Text`](#text), [`Svg`](#svg), [`Image`](#image), [`Video`](#video), [`Code`](#code), [`Equation`](#equation), [`Table`](#table), [`Viewer`](#viewer), [`Plot`](#plot), [`Row`](#row), [`Column`](#column), [`Grid`](#grid), [`Stack`](#stack), [`Controls`](#controls), [`Connector`](#connector), [`Custom`](#custom), [`Series`](#series), [`styled` options](#styled-options).
+Contents: [`Text`](#text), [`Svg`](#svg), [`Image`](#image), [`Video`](#video), [`Code`](#code), [`Equation`](#equation), [`Table`](#table), [`Viewer`](#viewer), [`Plot`](#plot), [`Row`](#row), [`Column`](#column), [`Grid`](#grid), [`Stack`](#stack), [`Controls`](#controls), [`Connector`](#connector), [`Custom`](#custom), [`Shape`](#shape), [`Series`](#series), [`styled` options](#styled-options).
 
 ## `Text`
 
@@ -38,7 +38,7 @@ Text(text, format='markdown', size=None, align='left', color=None, *, name=None,
 | `color` | colour '#rrggbb' or null | `null` | no | yes (color) | Text colour; null = theme fg. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Svg`
 
@@ -57,7 +57,7 @@ Svg(svg, fit='contain', show=(), hide=(), dim=(), *, name=None, at=None, visible
 | `dim` | string[] | `[]` | no | yes (switch) | Inner ids drawn at theme dim-opacity. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Image`
 
@@ -74,7 +74,7 @@ Image(src, fit='contain', alt='', embed=True, *, name=None, at=None, visible=Tru
 | `alt` | string | `""` | no | no | Alternative text. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -100,7 +100,7 @@ Video(src, cues=(), cue=0, fit='contain', autoplay=False, loop=False, muted=True
 | `controls` | boolean | `false` | no | no | Show the browser's video controls. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -123,7 +123,7 @@ Code(code, language='python', highlight=None, size=None, line_numbers=False, *, 
 | `line_numbers` | boolean | `false` | no | no | Show line numbers. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Equation`
 
@@ -142,7 +142,7 @@ Equation(latex, focus=None, colors=None, size=None, display=True, *, name=None, 
 | `display` | boolean | `true` | no | no | Display (block) style. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Table`
 
@@ -161,7 +161,7 @@ Table(rows, columns=(), digits=None, size=None, highlight=(), *, name=None, at=N
 | `highlight` | integer[] | `[]` | no | yes (switch) | Highlighted row indices. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Viewer`
 
@@ -182,7 +182,7 @@ Viewer(*objects, poses=None, view='iso', camera=None, projection='orthographic',
 | `styles` | {name: ObjectStyle} | `{}` | no | yes (styles) | Object or body name -> style overrides. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -214,7 +214,7 @@ Plot(*series, x='', y='', xrange=None, yrange=None, xscale='linear', yscale='lin
 | `legend` | boolean | `false` | no | yes (switch) | Show a legend. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -237,7 +237,7 @@ Row(*children, gap=None, weights=None, align='stretch', name=None, at=None, visi
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | no | no | Cross-axis alignment of children. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -258,7 +258,7 @@ Column(*children, gap=None, weights=None, align='stretch', name=None, at=None, v
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | no | no | Cross-axis alignment of children. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -280,7 +280,7 @@ Grid(*children, columns=2, gap=None, weights=None, align='stretch', name=None, a
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | no | no | Cross-axis alignment of children. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -298,7 +298,7 @@ Stack(*children, name=None, at=None, visible=True, opacity=1.0)
 |---|---|---|---|---|---|
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -318,7 +318,7 @@ Controls(*params, direction='column', name=None, at=None, visible=True, opacity=
 | `direction` | one of "column", "row" | `"column"` | no | no | Stacked or side by side. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 Python arguments that are not props as they are (used when the document is built):
 
@@ -343,7 +343,7 @@ Connector(source, target, label=None, color=None, width=None, dashed=False, arro
 | `arrow` | one of "none", "start", "end", "both" | `"end"` | no | no | Arrow heads. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## `Custom`
 
@@ -360,7 +360,38 @@ Custom(source, data=None, params=(), *, name=None, at=None, visible=True, opacit
 | `params` | param name[] | `[]` | no | no | Params the module may get and set. |
 | `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
-| `at` | [x, y, w, h] or null | `null` | no | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+
+## `Shape`
+
+A drawn shape: a box kind (rect, ellipse, brace) or a canvas kind (line, arrow, polygon, callout, highlight). Element type `shape`.
+
+```python
+Shape(kind, points=None, text='', *, at=None, fill=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, radius=0.0, head=None, direction='down', target=None, around=None, pad=8.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+| prop | type | default | dynamic | step | description |
+|---|---|---|---|---|---|
+| `kind` | one of "rect", "ellipse", "brace", "line", "arrow", "polygon", "callout", "highlight" | required | no | no | What is drawn: rect, ellipse, brace, line, arrow, polygon, callout, highlight. |
+| `points` | number[] or null | `null` | yes | yes (numbers) | Line, arrow, polygon: [x0, y0, x1, y1, ...] in canvas px (2 points or more, a polygon 3); else null. |
+| `text` | string | `""` | yes | yes (switch) | Rect, ellipse, brace, callout: Markdown with inline math, centred in the box. |
+| `size` | number or null | `null` | no | yes (number) | Font size of the text in logical px; null = theme font-size. |
+| `color` | colour '#rrggbb' or null | `null` | no | yes (color) | Text colour; null = theme fg. |
+| `fill` | colour '#rrggbb' or null | `null` | yes | yes (color) | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null | `null` | yes | yes (color) | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null | `null` | yes | yes (number) | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` | no | yes (switch) | Dashed outline. |
+| `rotation` | number | `0.0` | yes | yes (number) | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number | `1.0` | yes | yes (number) | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `radius` | number | `0.0` | no | yes (number) | Rect, callout, highlight: corner radius in logical px. |
+| `head` | one of "end", "start", "both", "none" | `"none"` | no | yes (switch) | Line, arrow: arrow heads (an arrow defaults to end). |
+| `direction` | one of "down", "up", "left", "right" | `"down"` | no | no | Brace: where its tip points. |
+| `target` | Anchor or [number, number] or null | `null` | no | no | Callout: what its leader points at: an anchor or [x, y] in canvas px. |
+| `around` | Anchor or null | `null` | no | no | Highlight: the anchor whose box it frames. |
+| `pad` | number | `8.0` | no | yes (number) | Highlight: gap in logical px between the anchor's box and the frame. |
+| `visible` | boolean | `true` | yes | yes (switch) | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number | `1.0` | yes | yes (number) | 0..1. |
+| `at` | [x, y, w, h] or null | `null` | yes | yes (numbers) | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 
 ## Series
 

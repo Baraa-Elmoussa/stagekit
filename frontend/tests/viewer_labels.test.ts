@@ -180,3 +180,42 @@ describe("pose morph", () => {
     expect(item.morphFrom(new Float32Array(32), 1000, "linear", 0)).toBe(false);
   });
 });
+
+describe("the box a highlight frames around a part of a viewer (WP17)", () => {
+  it("a label: its text box as drawn; a body: its posed bounding box; a world box projected and cut to the viewport", async () => {
+    const { Box3, Vector3 } = await import("three");
+    const { projectedBox } = await import("@/viewer/controller");
+    const { LabelItem } = await import("@/viewer/objects");
+    const { env, buffers } = setup();
+    buffers.put("pose", "float32", [1, 4, 4], new Float32Array(rotZ(Math.PI / 2)));
+    const spec: BodiesObject = {
+      kind: "bodies", name: "bb", visible: true, opacity: 1, color: null,
+      bodies: [{ name: "b0", objects: [label({ name: "tip", position: [0.5, 0, 0] }), label({ name: "far", position: [0.9, 0, 0], text: "x" })] }],
+      poses: { $ref: "pose" },
+    };
+    const scene = new Scene();
+    const item = new BodiesItem(spec, env, scene);
+    item.update(spec);
+    item.applyStyles(NO_STYLES, NO_STYLES, 1, "b");
+    scene.updateMatrixWorld(true);
+    const tip = item.labelPart("tip")!;
+    expect(tip).toBeInstanceOf(LabelItem);
+    expect(tip.screenBox()).toBeNull(); // not projected yet
+    item.project(topCamera(), 200, 200);
+    // as in "labels": the text box 60 x 24 centred on px (100, 50)
+    expect(tip.screenBox()).toEqual([70, 38, 60, 24]);
+    expect(item.labelPart("b0")).toBeNull();
+    // the body's bounding box, posed: its labels' anchors (0.5, 0, 0) and (0.9, 0, 0) turned about z
+    const box = new Box3();
+    expect(item.boundsOfPart("b0", box)).toBe(true);
+    expect(box.min.toArray().map((v) => +v.toFixed(6))).toEqual([0, 0.5, 0]);
+    expect(box.max.toArray().map((v) => +v.toFixed(6))).toEqual([0, 0.9, 0]);
+    expect(item.boundsOfPart("nope", new Box3())).toBe(false);
+    // projected with the top camera into a 200 x 200 viewer at (300, 100) of the canvas
+    const near = (box: number[] | null) => box?.map((v) => +v.toFixed(6));
+    expect(near(projectedBox(new Box3(new Vector3(-0.5, -0.25, 0), new Vector3(0.5, 0.25, 1)), topCamera(), [300, 100], 200, 200))).toEqual([350, 175, 100, 50]);
+    // cut to the viewer box
+    expect(near(projectedBox(new Box3(new Vector3(0.5, -0.5, 0), new Vector3(3, 0.5, 0)), topCamera(), [0, 0], 200, 200))).toEqual([150, 50, 50, 100]);
+    expect(projectedBox(new Box3(new Vector3(5, 5, 0), new Vector3(6, 6, 0)), topCamera(), [0, 0], 200, 200)).toBeNull();
+  });
+});

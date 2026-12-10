@@ -1,7 +1,7 @@
 {
   "name": "stagekit-runtime",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Browser runtime of stagekit. Contributor tool only: the built files ship inside the Python package.",
   "scripts": {

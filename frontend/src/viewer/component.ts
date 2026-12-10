@@ -2,9 +2,11 @@
 // (the picture, copied from the page's one WebGL renderer) and a layer of HTML labels, and forwards
 // props, params, live values and lifecycle to a ViewerController.
 
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, toRaw, watch, type PropType } from "vue";
+import { defineComponent, h, inject, onBeforeUnmount, onMounted, ref, toRaw, watch, type PropType } from "vue";
 import type { ViewerNode } from "@/contract/types";
+import { slideState } from "@/core/deck";
 import type { ElementContext } from "@/core/registry";
+import { SLIDE_KEY } from "@/core/slide";
 import { ViewerController, type ViewerSettings } from "./controller";
 
 function settingsOf(props: Record<string, unknown>): ViewerSettings {
@@ -36,6 +38,9 @@ export const ViewerElement = defineComponent({
     const labels = ref<HTMLDivElement | null>(null);
     const failed = ref<string | null>(null);
     const ctx = props.ctx;
+    // the frame is measured on the geometry of position 0 of the slide (contract section 7)
+    const slide = inject(SLIDE_KEY, null);
+    const initialParams = slide ? slideState(slide.doc, slide.index, 0).params : {};
     let controller: ViewerController | null = null;
     let entered = false;
     let unsubscribe: (() => void) | null = null;
@@ -52,6 +57,8 @@ export const ViewerElement = defineComponent({
       controller?.leave();
     });
     ctx.provideAnchors((part, point) => controller?.anchor(part, point) ?? null);
+    // what a highlight frames around a label (its text box) or an object or body (its projected bounding box)
+    ctx.providePartBox?.((part, point) => controller?.partBox(part, point) ?? null);
     ctx.provideBox(() => controller?.box() ?? null);
     ctx.provideMorph({
       snapshot: () => controller?.snapshot() ?? null,
@@ -72,6 +79,7 @@ export const ViewerElement = defineComponent({
           ctx,
           settings: settingsOf(props.props),
           shot: isShot(),
+          initialParams,
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

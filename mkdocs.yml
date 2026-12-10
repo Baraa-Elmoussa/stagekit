@@ -12,6 +12,10 @@ nav:
       - Rigid bodies: guide/rigid-bodies.md
       - Plots: guide/plots.md
       - Decks: guide/decks.md
+      - Shapes: guide/shapes.md
+      - Timing: guide/timing.md
+      - Presenting: guide/presenting.md
+      - Exporting: guide/exporting.md
       - Apps: guide/apps.md
       - Extending: guide/custom.md
       - Checking: guide/checking.md
@@ -28,3 +32,4 @@ markdown_extensions:
       permalink: true
   - tables
   - fenced_code
+  - attr_list

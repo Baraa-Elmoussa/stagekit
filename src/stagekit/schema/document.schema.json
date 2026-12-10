@@ -62,6 +62,10 @@
         "$ref": "#/$defs/Slide"
       },
       "minItems": 1
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "After the last slide, the first (and before the first, the last); false when missing (written only when true)."
     }
   },
   "required": [
@@ -400,6 +404,65 @@
       ],
       "additionalProperties": false,
       "description": "A vertical plot marker bound to a parameter (two-way)."
+    },
+    "Effect": {
+      "type": "object",
+      "properties": {
+        "element": {
+          "$ref": "#/$defs/Name",
+          "description": "The element (on the same slide)."
+        },
+        "kind": {
+          "enum": [
+            "enter",
+            "exit",
+            "emphasis"
+          ],
+          "description": "enter, exit or emphasis."
+        },
+        "effect": {
+          "enum": [
+            "fade",
+            "fly",
+            "zoom",
+            "wipe",
+            "pulse",
+            "flash"
+          ],
+          "description": "fade, fly, zoom, wipe (enter and exit); pulse, flash (emphasis)."
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "fly: the side it comes from (enter) or goes to (exit); wipe: the side the visible part grows from (enter) or shrinks to (exit); null for the other effects."
+        }
+      },
+      "required": [
+        "element",
+        "kind",
+        "effect",
+        "side"
+      ],
+      "additionalProperties": false,
+      "description": "An effect of one step on one element's wrapper (transform, opacity, clip-path)."
+    },
+    "Trigger": {
+      "enum": [
+        "click",
+        "with",
+        "after"
+      ]
     },
     "Ease": {
       "enum": [
@@ -1644,10 +1707,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -1762,10 +1832,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -1856,10 +1933,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -1973,10 +2057,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2116,10 +2207,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2236,10 +2334,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2368,10 +2473,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2500,10 +2612,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2653,10 +2772,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2771,10 +2897,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -2885,10 +3018,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3004,10 +3144,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3083,10 +3230,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3173,10 +3327,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3303,10 +3464,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3398,10 +3566,17 @@
         "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Box"
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/Dynamic"
             }
           ],
           "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
@@ -3444,6 +3619,312 @@
       "additionalProperties": false,
       "description": "A user-supplied ES module that renders into a box."
     },
+    "ShapeProps": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "rect",
+            "ellipse",
+            "brace",
+            "line",
+            "arrow",
+            "polygon",
+            "callout",
+            "highlight"
+          ],
+          "description": "What is drawn: rect, ellipse, brace, line, arrow, polygon, callout, highlight."
+        },
+        "points": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Line, arrow, polygon: [x0, y0, x1, y1, ...] in canvas px (2 points or more, a polygon 3); else null."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Rect, ellipse, brace, callout: Markdown with inline math, centred in the box."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Font size of the text in logical px; null = theme font-size."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Text colour; null = theme fg."
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Color"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight)."
+        },
+        "stroke": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Color"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Outline colour; null = theme fg (a highlight: theme accent)."
+        },
+        "stroke_width": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Outline width in logical px; null = theme line-width."
+        },
+        "dashed": {
+          "type": "boolean",
+          "description": "Dashed outline."
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box)."
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Fraction of the outline drawn, 0..1 (a callout: of its leader)."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Rect, callout, highlight: corner radius in logical px."
+        },
+        "head": {
+          "enum": [
+            "end",
+            "start",
+            "both",
+            "none"
+          ],
+          "description": "Line, arrow: arrow heads (an arrow defaults to end)."
+        },
+        "direction": {
+          "enum": [
+            "down",
+            "up",
+            "left",
+            "right"
+          ],
+          "description": "Brace: where its tip points."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Anchor"
+                },
+                {
+                  "$ref": "#/$defs/Vec2"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Callout: what its leader points at: an anchor or [x, y] in canvas px."
+        },
+        "around": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Anchor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Highlight: the anchor whose box it frames."
+        },
+        "pad": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Highlight: gap in logical px between the anchor's box and the frame."
+        },
+        "visible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "Drawn or not (a hidden element keeps its layout space)."
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "0..1."
+        },
+        "at": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Box"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/Dynamic"
+            }
+          ],
+          "description": "[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout."
+        }
+      },
+      "required": [
+        "kind",
+        "points",
+        "text",
+        "size",
+        "color",
+        "fill",
+        "stroke",
+        "stroke_width",
+        "dashed",
+        "rotation",
+        "progress",
+        "radius",
+        "head",
+        "direction",
+        "target",
+        "around",
+        "pad",
+        "visible",
+        "opacity",
+        "at"
+      ],
+      "additionalProperties": false,
+      "description": "Props of Shape."
+    },
+    "ShapeNode": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "shape"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "props": {
+          "$ref": "#/$defs/ShapeProps"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "type",
+        "name",
+        "props",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A drawn shape: a box kind (rect, ellipse, brace) or a canvas kind (line, arrow, polygon, callout, highlight)."
+    },
     "Node": {
       "type": "object",
       "required": [
@@ -3467,7 +3948,8 @@
             "stack",
             "controls",
             "connector",
-            "custom"
+            "custom",
+            "shape"
           ]
         }
       },
@@ -3711,6 +4193,21 @@
           "then": {
             "$ref": "#/$defs/CustomNode"
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "shape"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ShapeNode"
+          }
         }
       ],
       "description": "One element of a slide's tree."
@@ -3920,6 +4417,26 @@
               "type": "string",
               "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
               "description": "Plot series colour 6."
+            },
+            "pointer-color": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Laser pointer dot (presenter tool, key l)."
+            },
+            "pointer-size": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Laser pointer dot diameter."
+            },
+            "pen-color": {
+              "type": "string",
+              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+              "description": "Pen strokes (presenter tool, key p)."
+            },
+            "pen-width": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Pen stroke width."
             }
           },
           "required": [
@@ -3953,7 +4470,11 @@
             "series-3",
             "series-4",
             "series-5",
-            "series-6"
+            "series-6",
+            "pointer-color",
+            "pointer-size",
+            "pen-color",
+            "pen-width"
           ],
           "additionalProperties": false
         }
@@ -3982,6 +4503,22 @@
         },
         "ease": {
           "$ref": "#/$defs/Ease"
+        },
+        "trigger": {
+          "$ref": "#/$defs/Trigger",
+          "description": "click (starts a stop; the default when missing), with (starts with the previous step) or after (starts when the previous step ends)."
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds added to the start; 0 when missing."
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "description": "Effects on element wrappers; [] when missing."
         }
       },
       "required": [
@@ -3990,7 +4527,7 @@
         "ease"
       ],
       "additionalProperties": false,
-      "description": "One click: values set together, tweened over duration."
+      "description": "One step: values set together and effects, played over duration. Keys added in 0.2 (trigger, delay, effects) are written only when they differ from their default."
     },
     "Slide": {
       "type": "object",
@@ -4024,6 +4561,16 @@
           "items": {
             "$ref": "#/$defs/Step"
           }
+        },
+        "advance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds after the last stop has finished at which the deck goes on by itself; missing = wait for a click."
+        },
+        "time": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Planned seconds on the slide (presenter view); missing = no plan."
         }
       },
       "required": [
@@ -4036,7 +4583,7 @@
         "steps"
       ],
       "additionalProperties": false,
-      "description": "One slide."
+      "description": "One slide. Keys added in 0.2 (advance, time) are written only when set."
     }
   }
 }

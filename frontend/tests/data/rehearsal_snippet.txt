@@ -1,0 +1,1 @@
+deck.apply_timings({"stagekit":"timings","version":1,"title":"timing","slides":[{"name":"slide-1","seconds":23.5,"stops":[5,12.4,6]},{"name":"slide-2","seconds":10,"stops":[3,5,2]},{"name":"slide-3","seconds":0,"stops":[0]}]})

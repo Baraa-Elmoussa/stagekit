@@ -1,19 +1,23 @@
-// Print mode (?print=1): one page per slide state (slide s after k steps, k = 0..K), each with its
-// own param store, no transitions or tweens; @page is sized to the logical canvas so printing to
-// PDF gives one canvas per page.
+// Print mode (?print=1): one page per slide position (slide s at position p = 0..N, the state after
+// the stops 0..p, presence included), each with its own param store holding the values a talk
+// presented from the start has there (the params carried from the slides before, then the slide's
+// state), no transitions, tweens or effects; @page is sized to the logical canvas so printing to PDF
+// gives one canvas per page.
 
 import { createPinia } from "pinia";
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, type PropType } from "vue";
 import type { StagekitDocument } from "@/contract/types";
 import type { BufferCache } from "./buffers";
-import { elementState, stateAt, splitKey } from "./deck";
+import { carriedParams, elementState, hiddenElements, lastStop, stateAt, splitKey, stopSteps } from "./deck";
 import type { ReportLevel } from "./registry";
+import { waitUntilShownDrawn } from "./shot";
 import { createSlideContext, SlideView, type SlideContext } from "./slide";
 import { useParamStore, type ParamValue } from "./store";
 import { themeVars } from "./theme";
 
 interface Page {
   slide: number;
+  /** The position (stops completed). */
   step: number;
   context: SlideContext;
 }
@@ -31,10 +35,12 @@ export const PrintView = defineComponent({
     const [w, hgt] = doc.size;
     const pages: Page[] = [];
     doc.slides.forEach((slide, index) => {
-      for (let step = 0; step <= slide.steps.length; step++) {
+      for (let position = 0; position <= lastStop(slide); position++) {
+        const step = stopSteps(slide, position);
         const store = useParamStore(createPinia());
         store.init(doc.params);
-        for (const [key, value] of stateAt(doc, index, step)) {
+        const values: [string, unknown][] = Object.entries(carriedParams(doc, index));
+        for (const [key, value] of [...values, ...stateAt(doc, index, step)]) {
           if (splitKey(key)) continue;
           try {
             store.set(key, value as ParamValue);
@@ -50,8 +56,9 @@ export const PrintView = defineComponent({
           shot: true,
           report: props.report,
           initial: (name) => elementState(doc, index, step, name),
+          hidden: hiddenElements(slide, step),
         });
-        pages.push({ slide: index, step, context });
+        pages.push({ slide: index, step: position, context });
       }
     });
     const scale = ref(1);
@@ -65,6 +72,8 @@ export const PrintView = defineComponent({
       window.addEventListener("resize", fit);
       await nextTick();
       for (const page of pages) page.context.enterAll();
+      // ready once every page is drawn: fonts, images decoded, videos seeked, viewers and plots rendered
+      await waitUntilShownDrawn(pages.map((p) => p.context));
       emit("drawn", pages.map((p) => p.context));
     });
     onBeforeUnmount(() => {

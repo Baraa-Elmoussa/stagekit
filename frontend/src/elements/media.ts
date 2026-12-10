@@ -2,6 +2,7 @@
 // plays from the current time to that cue and pauses there; a step to a lower cue seeks at once.
 
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from "vue";
+import { clock, playOnClock, setBusy, type CapturePlayback } from "@/core/capture";
 import { useSlide } from "@/core/slide";
 import { scheduler, type FrameTask } from "@/core/tween";
 import { elementProps, messageOf } from "./common";
@@ -48,6 +49,13 @@ export const VideoElement = defineComponent({
     let failed = false;
     /** Plays to a cue time, then pauses there. */
     let target = -1;
+    /**
+     * A cue playback in real time is busy until it reaches its cue (contract section 10): `advance`
+     * waits for it, as for a step. Its end is the clock time the cue is due at, moved on each frame
+     * while the video lags (buffering), so the wait starts once it has really ended.
+     */
+    const playing = {};
+    const due = (element: HTMLVideoElement) => clock.now() + (Math.max(0, target - element.currentTime) * 1000) / (element.playbackRate || 1);
     const stopper: FrameTask = {
       frame: () => {
         const element = video.value;
@@ -56,17 +64,25 @@ export const VideoElement = defineComponent({
           element.pause();
           element.currentTime = target;
           target = -1;
+          setBusy(playing, false);
           return false;
         }
+        setBusy(playing, true, due(element));
         return true;
       },
     };
 
     const cues = () => props.props.cues;
 
+    /** A playback on the capture clock (?capture=1): paused, seeked every frame. */
+    let onClock: CapturePlayback | null = null;
+
     function stopPlaying(): void {
       target = -1;
+      setBusy(playing, false);
       scheduler.remove(stopper);
+      onClock?.stop();
+      onClock = null;
       video.value?.pause();
     }
 
@@ -99,12 +115,18 @@ export const VideoElement = defineComponent({
         ctx.waitFor?.(seek(time));
         return;
       }
+      if (clock.manual) {
+        onClock = playOnClock(element, { from: element.currentTime, to: time, loop: false });
+        return;
+      }
       target = time;
+      setBusy(playing, true, due(element));
       element.play().then(
         () => scheduler.add(stopper),
         () => {
           // autoplay refused (no user gesture): show the cue frame instead
           target = -1;
+          setBusy(playing, false);
           void seek(time);
         },
       );
@@ -124,7 +146,10 @@ export const VideoElement = defineComponent({
       const element = video.value;
       if (!element) return;
       if (cues().length) toCue(cue, "seek");
-      else if (props.props.autoplay && !slide.shot) element.play().catch(() => undefined);
+      else if (props.props.autoplay && !slide.shot) {
+        if (clock.manual) onClock = playOnClock(element, { from: element.currentTime, to: null, loop: props.props.loop, busy: false });
+        else element.play().catch(() => undefined);
+      }
     });
     ctx.onSlideLeave(() => stopPlaying());
 

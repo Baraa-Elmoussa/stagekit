@@ -6,6 +6,16 @@ Python writes one versioned JSON document plus binary buffers, and a browser run
 the package is the only renderer: no Node, no CDN, no network at view time. A deck is saved as one
 self-contained HTML file, or served live from Python when its values come from your own functions.
 
+- **Diagrams**: boxes, ellipses, braces, lines, arrows, polygons, callouts and highlights, drawn as
+  SVG, placed by a layout or in canvas coordinates, moved and drawn on by steps or parameters.
+- **Timed builds**: steps that start on a click, with the step before or after it, with a delay;
+  enter, exit and emphasis effects; slides that go on by themselves, decks that loop.
+- **Presenting**: a presenter view with the current and next states, notes, counters, elapsed time
+  and pace against planned times; a laser pointer, a pen, black and white screens; rehearsal, whose
+  timings Python applies to the deck.
+- **Exports**: PDF (text kept as text), video (`.mp4`, `.webm`, `.gif`, frames) and PowerPoint
+  (a picture per position, notes as speaker notes).
+
 ## Install
 
 ```bash
@@ -14,8 +24,10 @@ pip install ".[live,compas]"     # optional: live mode (starlette, uvicorn, webs
 ```
 
 Python 3.10 or newer. COMPAS is optional: without it, meshes are `(vertices, faces)` tuples and
-numpy arrays. The headless commands (`check`, `shot`, `sheet`) use the Chrome, Chromium or Edge
-already installed on the machine, driven through `websockets` (part of the `live` extra).
+numpy arrays. The headless commands (`check`, `shot`, `sheet`, `pdf`, `video`, `pptx`) use the
+Chrome, Chromium or Edge already installed on the machine, driven through `websockets` (part of the
+`live` extra). `video` encodes with `ffmpeg` (or writes PNG frames without it); `pptx` needs the
+extra `pip install ".[pptx]"` (python-pptx).
 
 ## Five-minute tour
 
@@ -29,6 +41,7 @@ The scripts in `examples/` are short and run as they are (`python examples/01_sh
 | `03_mechanism.py` | a four-hinge collapse mechanism solved as a four-bar linkage: a `Time` parameter, a pose `Track` with screw interpolation, and a load-displacement plot whose cursor drives the blocks |
 | `04_deck.py` | an eight-slide talk with every element: text, an equation focused term by term, code with line highlights, an SVG shown in parts, a camera zooming into a detail, a morph between two slides sharing a viewer, a step that plays a parameter, an image and a video moved between cues, speaker notes |
 | `05_live_app.py` | an `App` whose sliders and toggle drive a form finding of some tens of milliseconds: the newest request wins |
+| `06_presenting.py` | what 0.2 adds, on how an arch stands: a diagram of boxes and arrows that builds by `with` / `after` steps (boxes fly, zoom and wipe in, arrows draw on, one pulses), highlights on an equation term and a code line, a callout to a viewer label that follows the camera, a slide that goes on by itself (`advance`), a planned `time` and notes on every slide; `python -m stagekit pdf`, `video` and `pptx` export it |
 
 The smallest deck:
 
@@ -41,7 +54,24 @@ eq = sk.Equation(r"{{H}} = \frac{ {{w}} L^2 }{ 8 {{f}} }", name="eq")
 s.add(eq)
 s.step(eq.set(focus="H"))
 s.step(eq.set(focus="f"))
-deck.save("talk.html")      # one file; open it, press n for the notes window
+deck.save("talk.html")      # one file; open it, press n for the presenter view
+```
+
+A diagram that builds itself from one click, with a planned time for the presenter view:
+
+```python
+import stagekit as sk
+
+deck = sk.Deck("Load path")
+s = deck.slide("From load to support", time=60, notes="One click builds the chain.")
+load = sk.Box("Load", at=[200, 380, 340, 140], radius=10, name="load")
+support = sk.Box("Support", at=[1060, 380, 340, 140], radius=10, name="support")
+path = sk.Arrow([(550, 450), (1050, 450)], progress=0, name="path")
+s.add(load, support, path)
+s.step(load.enter("fly", side="left"))  # a click
+s.step(path.set(progress=1), trigger="after", ease="linear")  # then the arrow draws itself
+s.step(support.enter("zoom"), trigger="after")  # then the support zooms in
+deck.save("path.html")  # n opens the presenter view; python -m stagekit pdf | video | pptx exports it
 ```
 
 ## The one idea: everything that moves is a parameter
@@ -69,9 +99,9 @@ app.save("arch.html")                       # static: 29 states
 app.serve()                                 # live, reloads when the script changes
 ```
 
-The `bake` given to the deck is used by `save()` and by `build`, `check`, `shot` and `sheet` when
-they get none of their own. A mesh can also deform in the browser with no Python and no baking:
-give its vertex positions per sample as a `Track` (fixed topology).
+The `bake` given to the deck is used by `save()` and by `build`, `check`, `shot`, `sheet` and the
+exports when they get none of their own. A mesh can also deform in the browser with no Python and
+no baking: give its vertex positions per sample as a `Track` (fixed topology).
 
 ```python
 import numpy as np
@@ -102,11 +132,14 @@ Always through the interpreter (`python -m stagekit ...`); every command has `--
 
 | command | what it does |
 |---|---|
-| `serve deck.py` | serve live (computed values run in Python), hot reload keeping slide, step and params; answers only to localhost names (`--allow-host` for more) |
+| `serve deck.py` | serve live (computed values run in Python), hot reload keeping slide, position and params; answers only to localhost names (`--allow-host` for more) |
 | `build deck.py -o talk.html [--bake rise=29] [--folder]` | write a static page |
 | `check deck.py [--param rise=2]` | JSON list of problems: schema, references, payload, overflow, console errors, frame time |
-| `shot deck.py --slide 3 --step 1 -o s.png [--param rise=2]` | screenshot one slide and step |
-| `sheet deck.py -o sheet.png [--param rise=2]` | contact sheet of every slide and step |
+| `shot deck.py --slide 3 --step 1 -o s.png [--param rise=2]` | screenshot one slide and position (`--step` counts stops) |
+| `sheet deck.py -o sheet.png [--param rise=2]` | contact sheet of every slide and position |
+| `pdf deck.py -o talk.pdf [--steps last]` | a PDF page per position (or per slide), the canvas as the page, text kept as text |
+| `video deck.py -o talk.mp4 [--slide 3] [--from 2 --to 4.1]` | the deck played and recorded: `.mp4`, `.webm`, `.gif` (ffmpeg), or `--frames DIR` |
+| `pptx deck.py -o talk.pptx` | a PowerPoint file: one full-bleed picture per position, notes as speaker notes |
 | `api [Name]`, `schema` | the public API (one line per name, or the detail of one: a name, `Class.method` or a type such as `Camera`) and the JSON Schema |
 
 The deck of a script is the first module-level `Deck` or `App` (or `--object NAME`, or the app of
@@ -117,19 +150,22 @@ a `show()` call). Details: `docs/cli.md`. The wire format: `docs/contract.md`.
 - A computed value is baked over at most two parameters; a static page of a function of three
   holds one of them at a single value. Live mode has no such limit.
 - Only boundary and crease edges are drawn: silhouettes of smooth curved surfaces are not.
-- The scene bounds of a viewer are measured once, on the first drawing: geometry that grows a lot
-  as a parameter moves can leave the frame (set `camera={"zoom": ...}` below 1 for the largest
-  state, or check that state with `shot --param`).
+- The scene bounds of a viewer are measured once, on the geometry of position 0 of its slide:
+  geometry that grows a lot as a parameter moves can leave the frame (set `camera={"zoom": ...}`
+  below 1 for the largest state, or check that state with `shot --param`).
 - `check`, `shot` and `sheet` render with software WebGL (SwiftShader) so they run anywhere; their
   frame times are those of the CPU, not of a GPU.
-- A static page carries the runtime: about 1.5 MB before any content.
+- A static page carries the runtime: about 1.65 MB before any content.
+- The PowerPoint export is pictures: nothing in it is editable or animated. Pen strokes are not
+  saved or exported.
 - `Table`, `Connector` and `Custom` exist and are tested, but no example uses them yet.
 
 ## Performance
 
-The budgets of the design, measured in headless Chrome
+The budgets of the design, measured for 0.1.0 in headless Chrome
 (`--headless=new --use-angle=metal --enable-gpu-rasterization --ignore-gpu-blocklist`, ANGLE Metal
-on an Apple M4 Pro, a 1600x900 canvas); details in `docs/performance.md`:
+on an Apple M4 Pro, a 1600x900 canvas); `docs/performance.md` has them measured again for 0.2.0,
+next to the 0.1.0 runtime on the same harness:
 
 | budget | measured |
 |---|---|

@@ -1,8 +1,8 @@
 # stagekit
 
-> Python data and COMPAS geometry as interactive web presentations: decks, app-like slides, rigid bodies, linked plots, 3D viewers. Python writes one JSON document plus binary buffers; a runtime inside the package draws it. Static single-file pages, or served live from Python.
+> Python data and COMPAS geometry as interactive web presentations: decks, app-like slides, rigid bodies, linked plots, 3D viewers, diagrams of shapes with timed builds, a presenter view, and PDF, video and PowerPoint exports. Python writes one JSON document plus binary buffers; a runtime inside the package draws it. Static single-file pages, or served live from Python.
 
-Discover the API from the command line: `python -m stagekit api`, `api <Name>` (also `api Camera`, `api Slide.step`), `api --json`, `schema`. Check a deck: `python -m stagekit check deck.py`; picture it: `python -m stagekit sheet deck.py -o sheet.png` (`--param name=value` for another state). A deck with computed values carries its bake grid: `Deck(..., bake={"rise": 21})`.
+Discover the API from the command line: `python -m stagekit api`, `api <Name>` (also `api Camera`, `api Slide.step`), `api --json`, `schema`. Check a deck: `python -m stagekit check deck.py`; picture it: `python -m stagekit sheet deck.py -o sheet.png` (`--param name=value` for another state). A deck with computed values carries its bake grid: `Deck(..., bake={"rise": 21})`. Positions (`--step`, sheet labels, the URL hash) count stops: a click step plus the `with` / `after` steps after it.
 
 ## Docs
 
@@ -12,11 +12,15 @@ Discover the API from the command line: `python -m stagekit api`, `api <Name>` (
 - [Parameters](guide/parameters.md): Slider, Toggle, Select, Time, Track, computed, bake versus serve, what baking costs.
 - [Rigid bodies](guide/rigid-bodies.md): bodies and 4x4 poses, pose tracks, screw interpolation and why, Viewer(scale=) to magnify small displacements.
 - [Plots](guide/plots.md): Series kinds line, scatter, area, band; axes; series tracks; the two-way cursor with cursor_x and cursor_series.
-- [Decks](guide/decks.md): slides, layouts (Row, Column, Grid, Stack, at=), steps and element patches, transitions, morph, notes, keys, URL, printing.
+- [Decks](guide/decks.md): slides, layouts (Row, Column, Grid, Stack, at=), steps and element patches, transitions, morph, notes, URL, printing.
+- [Shapes](guide/shapes.md): Box, Ellipse, Brace, Line, Arrow, Polygon, Callout, Highlight; layout slot or at=, canvas coordinates; text; anchors; steps, progress (drawing on), binding points to a parameter.
+- [Timing](guide/timing.md): trigger click / with / after and delay, stops and positions, enter / exit / emphasis effects, hidden before the first enter, going back, clicking during a stop, advance and loop, what is refused.
+- [Presenting](guide/presenting.md): keys, laser, pen, blank screens, the presenter view, planned time and pace, rehearsal and Deck.apply_timings, two screens.
+- [Exporting](guide/exporting.md): pdf, video (mp4, webm, gif, frames; ffmpeg), pptx (extra), from the command line and from Python; what each keeps; live decks; times.
 - [Apps](guide/apps.md): the App layout, live mode, latest-wins, caching, hot reload, baking an app, notebooks.
 - [Extending](guide/custom.md): register_converter for your own types, themes kept outside the package, the Custom element with an ES module.
 - [Checking](guide/checking.md): check, shot, sheet, the problem kinds, shot mode, budgets and how to measure them.
-- [Command line](cli.md): serve, build, check, shot, sheet, api, schema; how the deck is found in a script.
+- [Command line](cli.md): serve, build, check, shot, sheet, pdf, video, pptx, api, schema; how the deck is found in a script.
 - [Performance](performance.md): what the runtime does, budgets, recorded numbers, how to keep a deck fast.
 - [Limits](limits.md): limits, non-goals and known issues.
 - [For AI agents](agents.md): the write-check-look loop, API discovery, the closed vocabulary, naming rules, likely mistakes and their errors, track/baked/live, rules of thumb.

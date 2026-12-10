@@ -118,8 +118,8 @@ scene objects. Later registrations win, so you can also replace how a COMPAS typ
 
 A *theme* is a complete set of tokens: two fonts, text sizes, the foreground, background, muted,
 accent (a plain blue by default), plot cursor, surface and border colours, the opacity of dimmed
-things, paddings and gaps, the two transition durations, the viewer colours and edge width, and six
-plot series colours. The plot cursor (`cursor`) follows the foreground colour unless you set it. The full
+things, paddings and gaps, the two transition durations, the viewer colours and edge width, six
+plot series colours, and the colour and size of the presenter's laser pointer and pen. The plot cursor (`cursor`) follows the foreground colour unless you set it. The full
 list, with both default values, is in section 8 of the [contract](../contract.md#8-theme).
 
 `sk.Theme(base, **tokens)` starts from `"light"` or `"dark"` and overrides tokens. Keyword names
@@ -135,8 +135,9 @@ Nothing in stagekit has to change, and the page carries the resolved tokens, so 
 same on every machine.
 
 Element props that are `null` by default mean "the theme token": `Text(size=None)` is the theme's
-`font-size`, `Series(color=None)` is `series-k`, a mesh without `color` is `viewer-face`. Set them
-only where one element must differ from the rest.
+`font-size`, `Series(color=None)` is `series-k`, a mesh without `color` is `viewer-face`, a shape
+without `stroke` is `fg` (a highlight: `accent`). Set them only where one element must differ from
+the rest.
 
 ## Your own element: `Custom`
 

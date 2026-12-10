@@ -8,8 +8,11 @@ Always invoked through the interpreter: `python -m stagekit <command> ...`. Ever
 | `serve deck.py` | serve the deck live (computed values run in Python), hot reload on changes |
 | `build deck.py -o talk.html` | write a static page (one self-contained file, or a folder with `--folder`) |
 | `check deck.py` | JSON list of problems on stdout; exit code 1 when one is an error |
-| `shot deck.py --slide 3 --step 1 -o s.png` | screenshot one slide and step (`--all`: every one) |
-| `sheet deck.py -o sheet.png` | contact sheet of every slide and step |
+| `shot deck.py --slide 3 --step 1 -o s.png` | screenshot one slide and position (`--all`: every one; `--presenter`: the presenter view there) |
+| `sheet deck.py -o sheet.png` | contact sheet of every slide and position |
+| `pdf deck.py -o talk.pdf` | print the deck: a page per position (or per slide), page size = canvas, text kept as text |
+| `video deck.py -o talk.mp4` | play the deck on the capture clock and record it (`.mp4`, `.webm`, `.gif`, or PNG frames) |
+| `pptx deck.py -o talk.pptx` | a PowerPoint file: a full-bleed picture per position, notes as speaker notes |
 | `api [Name] [--json]` | the public API: one line per name, the detail of one (a public name, `Class.method`, or a document type such as `Camera` or `Cursor`), or all as JSON |
 | `schema [-o file]` | the JSON Schema of the document |
 
@@ -109,11 +112,17 @@ script line where it was raised; the full traceback goes to stderr), `param` (a 
 `schema` and `reference` (document validation), `build`, `bake`, `live` (live values a static page
 would need to bake; the message says whether the headless checks ran against a live server, or
 that none ran with `--no-browser`), `payload` (total and per slide), `track-size`, `bake-grid`,
-`buffer-file` (folder exports), and from headless Chrome `overflow-x`, `overflow-y` (text, code,
+`buffer-file` (folder exports), `invisible-enter` (a warning: an element that an `enter` shows while
+its own `opacity` is 0, and no later step raises it before it leaves, so it never shows; an element
+whose first effect is an enter is hidden before it by itself, without `opacity=0`), and from
+headless Chrome `overflow-x`, `overflow-y` (text, code,
 tables and equations are measured by what they draw, so a code line wider than its box is found),
 `zero-size` (an element whose box has no width or height), `outside-canvas`, `console`,
-`frame-time`, `ready-time`, `timeout`, `webgl`, `browser`. Thresholds are warnings. The exit code
-is 1 when any problem is an error. Without Chrome, or without the `websockets` package that talks
+`frame-time`, `ready-time`, `timeout`, `webgl`, `browser`. Thresholds are warnings. Headless
+Chrome draws WebGL in software (SwiftShader) on most machines: its frame times are CPU times, so
+when the page reports a software renderer `frame-time` is judged only when `--max-frame-ms` is
+given (in Python, `check(..., thresholds={"max_frame_ms": ...})`); with a hardware renderer the
+default 16.7 ms applies. The exit code is 1 when any problem is an error. Without Chrome, or without the `websockets` package that talks
 to it (part of the `live` extra), the headless part is skipped with a `browser` warning. A deck
 with live values and no bake grid (`--bake` or `Deck(bake=)`) is checked against an in-process
 live server; the report of each slide waits for the server's first answer (15 s at most, then an
@@ -125,19 +134,96 @@ error), so slow functions are on the picture.
 python -m stagekit shot talk.py --slide 2 --step 1 -o s.png [--scale 2]
 python -m stagekit shot arch.py --param rise=2.0 -o highest.png
 python -m stagekit shot talk.html --all -o shots/
+python -m stagekit shot talk.py --slide 3 --step 1 --presenter -o presenter.png
 python -m stagekit sheet talk.py -o sheet.png --columns 5 --width 320 [--param rise=2.0]
 ```
 
-`--param NAME=VALUE` (repeatable; `shot`, `sheet` and `check`) starts a param at another value,
-as if its `value=` were changed in the script: a number, `true` / `false` for a toggle, an option
-for a select. It is checked like `value=` (a value outside a slider's range is an error). Slide
-`params` and steps still set the param where they mention it. It needs a script or a document
-`.json` (a page has its values built in).
+`--param NAME=VALUE` (repeatable; `shot`, `sheet`, `check`, `pdf`, `video` and `pptx`) starts a
+param at another value, as if its `value=` were changed in the script: a number, `true` / `false`
+for a toggle, an option for a select. It is checked like `value=` (a value outside a slider's
+range is an error). Slide `params` and steps still set the param where they mention it. It needs
+a script or a document `.json` (a page has its values built in).
 
 The input may also be a static page, a folder export or an `http(s)://` URL (a running live
 server). Screenshots are taken at the document's logical size (`--scale` multiplies the pixels)
 in the runtime's shot mode (`?shot=1#/<slide>/<step>`); `shot` prints the report JSON on stdout.
+A page that opens at a position shows the params a talk presented from the start has there (a
+param a step of slide 4 moved keeps its new value on slide 5), as the deck, print and video do.
+
+`--presenter` (`shot(..., presenter=True)` in Python) pictures the presenter view at that position
+instead, at the same size (`?notes=1&shot=1`): the pictures of the current and the next state, the
+notes, the slide and stop counters, the planned time; the clocks read 0. It is taken once both
+pictures are drawn; the report is `{"presenter": true, "slide", "step", "counters"}`.
+
+`--step` is a position: the number of stops completed on the slide, `0..N` (a stop is a click step
+and the `with` / `after` steps that follow it; with click steps only, the steps applied). `sheet`,
+`check` and the exports below count positions the same way.
 
 Chrome is the one installed on the machine (no download): Google Chrome, Chromium, Edge or Brave
 in the usual places on macOS, Linux and Windows; `STAGEKIT_CHROME=/path/to/chrome` overrides. It
 runs headless on a temporary profile with software WebGL (SwiftShader) and is always terminated.
+
+## pdf
+
+```
+python -m stagekit pdf talk.py -o talk.pdf
+python -m stagekit pdf talk.py -o handout.pdf --steps last
+python -m stagekit pdf arch.py --param rise=2.0 -o highest.pdf [--scale 2] [--bake rise=21]
+```
+
+Headless Chrome prints the runtime's print page (`?print=1`): one page per position of every
+slide (`--steps all`, the default) or one per slide at its last position (`--steps last`). The
+page is the canvas (1600 x 900 px = 1200 x 675 pt), with no margins; text, equations, code, SVG,
+plots and shapes stay vectors (text can be selected and searched); viewers and videos are
+pictures, at `--scale` device pixels per px (default 1). The pages are printed once fonts, images,
+videos and viewers are drawn. A deck with live values and no bake grid is served live (as for
+`shot`) and each position is printed from shot mode, then the pages are joined into one file.
+The output defaults to `<stem>.pdf`.
+
+## video
+
+```
+python -m stagekit video talk.py -o talk.mp4
+python -m stagekit video talk.py -o slide3.webm --slide 3 --hold 2
+python -m stagekit video talk.py -o part.mp4 --from 2 --to 4.1 --fps 60 --scale 2
+python -m stagekit video mechanism.py -o mechanism.gif --seconds 4 --scale 0.5
+python -m stagekit video talk.py --frames frames/
+```
+
+The deck is played on the runtime's capture clock (`?capture=1`): nothing reads real time, so
+every frame is exact however long it takes to draw. The first position is opened: position 0 of a
+slide is entered (its stop 0, the opening build, plays without a transition), any other position
+is arrived at; then each next position is played as the key would play it (transitions, tweens,
+effects, Time params, videos, a slide's `advance`) and recorded at `--fps` frames per second
+(default 30) until it has finished, then held `--hold` seconds (default 1). The last position of a
+deck that plays by itself (a last slide with `advance`, no `loop`) is held its `advance` when that
+is longer, the time rehearsed there; a deck that loops stops where it wraps around. `--slide S` records one slide;
+`--from` and `--to` take a slide (`3` or its name: from its position 0, to its last) or a slide
+and position (`3.1`). `--scale` multiplies the pixels of the canvas. `--seconds N` is for a slide
+that plays a Time param: at least N seconds are recorded at each position, and on entering a slide
+the export starts the Time playback of every Time param the slide uses (one its `Controls` lists or
+one of its elements reads) that is not playing yet, as its play button would
+(`window.__stagekit_capture.playTime()`, contract section 10).
+
+`.mp4` (H.264, yuv420p; an odd last row or column is cropped), `.webm` (VP9) and `.gif` (with a
+palette pass) are written by `ffmpeg`: the one on `PATH`, or `STAGEKIT_FFMPEG=/path/to/ffmpeg`.
+Frames are piped to it as they are taken. Without ffmpeg the command says how to install it;
+`--frames DIR` writes `DIR/frame-000001.png`, ... and needs no ffmpeg (with `-o` too, both are
+written). The output defaults to `<stem>.mp4` unless `--frames` is given. The page needs a
+runtime with the capture clock (version 0.2).
+
+## pptx
+
+```
+python -m stagekit pptx talk.py -o talk.pptx
+python -m stagekit pptx talk.py -o handout.pptx --steps last --scale 1
+```
+
+Each position (`--steps all`, default) or each slide's last position (`--steps last`) becomes one
+PowerPoint slide holding one picture that fills it: a shot-mode screenshot at `--scale` device
+pixels per px (default 2). The slide size has the canvas's aspect ratio (13.333 in wide for a
+16:9 canvas), the stagekit slide's notes are the speaker notes as plain text (the Markdown's
+emphasis, code and heading marks removed, links as `text (url)`, list items one per line, math as
+written), and its title is the picture's alt text. Characters XML cannot hold (a form feed pasted
+from a PDF, for one) are left out of titles and notes. Nothing in the file is editable or animated in PowerPoint. Needs `python-pptx`, the
+optional extra: `python -m pip install "stagekit[pptx]"`.

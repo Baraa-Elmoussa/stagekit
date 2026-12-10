@@ -24,10 +24,12 @@ written as JSON (`deck.to_json("talk.json")`) and read back. The exact format is
 
 ## 2. Elements and names
 
-A slide is a tree of *elements*. There are sixteen kinds, and only sixteen: `Text`, `Svg`,
+A slide is a tree of *elements*. There are seventeen kinds, and only seventeen: `Text`, `Svg`,
 `Image`, `Video`, `Code`, `Equation`, `Table`, `Viewer` (3D), `Plot` (2D), the layouts `Row`,
-`Column`, `Grid`, `Stack`, `Controls` (widgets), `Connector` (a line between two elements) and
-`Custom` (your own JavaScript). Each element has *props*: its text, its size, its camera.
+`Column`, `Grid`, `Stack`, `Controls` (widgets), `Connector` (a line between two elements),
+`Shape` (a box, an ellipse, a brace, a line, an arrow, a polygon, a callout or a highlight, with
+the helpers `Box`, `Arrow`, `Callout`, ...) and `Custom` (your own JavaScript). Each element has
+*props*: its text, its size, its camera.
 
 Every element has a *name*. You give it (`name="arch"`) or stagekit makes one (`viewer-2`). Names
 are how the rest of the system refers to things: a step changes `arch.camera`, a connector joins
@@ -77,20 +79,30 @@ given to the deck, `Deck(..., bake=...)`, is the one every static output uses.
 
 ## 5. Steps: parameter tweens that play back exactly
 
-A slide has a list of *steps*, the clicks of the presenter. A step sets parameters and element
-props to new values, over a duration:
+A slide has a list of *steps*. A step sets parameters and element props to new values, over a
+duration, and may carry *effects* that bring an element in, take it out or draw attention to it:
 
 ```python
-# fragment: two steps on one slide
-s.step(eq.set(focus="H"))                          # an element prop
+# fragment: steps on one slide
+s.step(eq.set(focus="H"))                          # an element prop, on a click
 s.step(t=t.end, duration=3.0)                       # a parameter: plays the time line over 3 s
+s.step(note.enter("fade"), trigger="after")         # an effect, when the step before has ended
 ```
 
-The state after step k is the starting state of the slide with steps 1 to k applied. Going
-forward animates (*tweens*) from the state on screen to state k. Going back plays the same tween
-in reverse and ends exactly at state k - 1. Arriving on a slide from elsewhere sets its state at
-once. So the presenter can go back and forth freely, and every position always looks the same.
-Numbers, colours, opacities and cameras tween; text and other values switch.
+A step starts on a click (`trigger="click"`, the default), with the step before it (`"with"`) or
+after it (`"after"`), after an optional `delay`. A click step and the `with` and `after` steps
+that follow it form a *stop*, played by one click as one timeline; steps before the first click
+step form stop 0, which plays when the slide is entered. A *position* of a slide is the number of
+stops completed, and every place in stagekit that names a state counts positions: the URL, the
+presenter view, `shot --step`, the sheet, the exports. With click steps only, positions are steps.
+
+The state at position p is the starting state of the slide with the steps of stops 0 to p
+applied. Going forward animates (*tweens*) from the state on screen to that state. Going back
+plays the same stop mirrored in time and ends exactly at position p - 1. Arriving on a slide from
+elsewhere sets its state at once. A click while a stop still plays hurries it or turns it around,
+without a jump. So the presenter can go back and forth freely, and every position always looks
+the same. Numbers, colours, opacities and cameras tween; text and other values switch. An element
+whose first effect is an enter is hidden until it enters ([timing](guide/timing.md)).
 
 A step that tweens a `Time` parameter plays every track bound to it: a collapse mechanism, a
 deflected shape, a moving plot cursor. That is the same mechanism as the play button.
@@ -110,6 +122,9 @@ whole structure: give the element the same name on both slides.
 | text, equations, code, images, video, SVG, tables | yes | |
 | viewers, plots, labels, rigid bodies | yes | |
 | parameters, controls, steps, transitions, morph, notes, printing | yes | |
+| shapes, effects, timed steps, slides that go on by themselves | yes | |
+| the presenter view, laser, pen, rehearsal | yes | |
+| PDF, video and PowerPoint exports | yes | or served live while they are made |
 | tracks over any parameter | yes | |
 | computed values of one or two parameters | yes, baked | or live |
 | computed values of three or more swept parameters | hold the others at one value | yes |

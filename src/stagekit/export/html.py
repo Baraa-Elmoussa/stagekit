@@ -16,6 +16,7 @@ import base64
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -56,14 +57,27 @@ _URL = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*:|//)")
 # ----------------------------------------------------------------------------------------------
 
 
+RUNTIME_ENV = "STAGEKIT_RUNTIME"
+"""Environment variable naming a folder that holds a built runtime (``index.js``, ``index.css``) to use instead."""
+
+
 def runtime_dir() -> Path:
-    """The folder of the built runtime shipped in the package (``stagekit/runtime``).
+    """The folder of the built runtime: ``$STAGEKIT_RUNTIME`` when set, else the one shipped in the package.
+
+    Contributors who build the runtime elsewhere (``npm --prefix frontend run build -- --outDir
+    <folder>``) point every command at it with the environment variable ``STAGEKIT_RUNTIME=<folder>``
+    (a folder holding ``index.js`` and ``index.css``); static pages, folder exports and the live
+    server then use it. Unset or empty: ``stagekit/runtime``.
 
     Examples
     --------
-    >>> runtime_dir().name
+    >>> import os
+    >>> runtime_dir().name if not os.environ.get("STAGEKIT_RUNTIME") else "runtime"
     'runtime'
     """
+    folder = os.environ.get(RUNTIME_ENV, "").strip()
+    if folder:
+        return Path(folder).expanduser().resolve()
     return Path(__file__).resolve().parent.parent / "runtime"
 
 
@@ -84,6 +98,11 @@ def runtime_files() -> tuple[str, str]:
     folder = runtime_dir()
     missing = [name for name in RUNTIME_FILES if not (folder / name).is_file()]
     if missing:
+        if os.environ.get(RUNTIME_ENV, "").strip():
+            raise FileNotFoundError(
+                f"the runtime folder {folder} given by {RUNTIME_ENV} lacks {', '.join(missing)}; build into it with "
+                "`npm --prefix frontend run build -- --outDir <folder> --emptyOutDir`, or unset the variable"
+            )
         raise FileNotFoundError(
             f"the stagekit runtime is missing {', '.join(missing)} in {folder}; "
             "build it with `npm --prefix frontend run build:runtime` (contributors) or reinstall stagekit"

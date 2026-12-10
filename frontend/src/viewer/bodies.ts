@@ -7,7 +7,7 @@ import type { BodiesObject, Ease } from "@/contract/types";
 import { easeValue, type LabelExtent } from "./camera";
 import { BufferField, paramDependencies } from "./fields";
 import { fillIdentity, setMatrixFromRowMajor } from "./matrix";
-import { createLeaf, Item, type ItemEnv, type Look, type ParentLook, type StyleMap, type VisibleFrom } from "./objects";
+import { createLeaf, Item, LabelItem, type ItemEnv, type Look, type ParentLook, type StyleMap, type VisibleFrom } from "./objects";
 import { screwInterpolateMany } from "./screw";
 
 interface BodyEntry {
@@ -234,6 +234,29 @@ export class BodiesItem extends Item<BodiesObject> {
     if (_box.isEmpty()) return false;
     _box.getCenter(out);
     return true;
+  }
+
+  /** Expand `box` by a body (by name) or a part inside a body, posed (world coordinates); false if unknown. */
+  boundsOfPart(name: string, box: Box3): boolean {
+    for (const body of this.bodies) {
+      if (body.name === name) {
+        for (const part of body.parts) part.expandBounds(box, body.group.matrix);
+        return true;
+      }
+      for (const part of body.parts) {
+        if (part.name === name) {
+          part.expandBounds(box, body.group.matrix);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** A label part of a body (by name), or null. */
+  labelPart(name: string): LabelItem | null {
+    for (const body of this.bodies) for (const part of body.parts) if (part.name === name && part instanceof LabelItem) return part;
+    return null;
   }
 
   /** World centre of a body (by name) or of a part inside a body; false if unknown. */

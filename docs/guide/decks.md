@@ -72,13 +72,17 @@ if __name__ == "__main__":
 
 `python talk.py` writes one HTML file that holds everything: the runtime, the document, every
 array, and local images and videos. Open it from disk; nothing is loaded from the network.
+Boxes, arrows, callouts and highlights for diagrams on a slide are [shapes](shapes.md).
 
 ## Slides
 
-`deck.slide(title, notes=..., transition=..., name=..., params=...)` adds a slide and returns it.
-An empty title draws no title bar. `notes` is Markdown for the speaker. `name` (default
-`slide-1`, `slide-2`, ...) can be used in the URL. `params={t: 30}` sets parameters when the slide
-is entered.
+`deck.slide(title, notes=..., transition=..., name=..., params=..., advance=..., time=...)` adds a
+slide and returns it. An empty title draws no title bar. `notes` is Markdown for the speaker.
+`name` (default `slide-1`, `slide-2`, ...) can be used in the URL. `params={t: 30}` sets
+parameters when the slide is entered. `advance=4.0` makes the deck go on by itself 4 s after the
+slide's last step ([timing](timing.md)); `time=60` is the planned time on the slide, which the
+presenter view compares with the time spent ([presenting](presenting.md)). `Deck(..., loop=True)`
+comes back to the first slide after the last.
 
 `Text` is Markdown (headings, lists, emphasis, code spans, tables, links) with inline math:
 `$v(x) = \frac{w x}{24 EI}$` is typeset in the line and `$$M = \frac{w L^2}{8}$$` as a formula of
@@ -106,20 +110,24 @@ clipped, and `check` reports it (see [checking](checking.md)).
 
 ## Steps
 
-`s.step(...)` adds one click. It takes *patches* from `element.set(prop=value)`, parameter targets
-as keywords (`s.step(increment=t.end)`), `duration` in seconds (default 0.6) and `ease` (`linear`,
-`in`, `out`, `inOut`, the default). One step may change several elements and parameters at once.
+`s.step(...)` adds one step, by default one click. It takes *patches* from
+`element.set(prop=value)`, parameter targets as keywords (`s.step(increment=t.end)`), effects
+(`element.enter("fade")`, `element.exit(...)`, `element.emphasize(...)`), `duration` in seconds
+(default 0.6) and `ease` (`linear`, `in`, `out`, `inOut`, the default). One step may change several
+elements and parameters at once. With `trigger="with"` or `trigger="after"` (and a `delay`) a step
+plays together with the step before it or after it, from the same click; effects bring elements
+in and take them out. Both are in [timing](timing.md).
 
 Only some props can be set by a step: `python -m stagekit api Viewer` marks them, and the
 [elements reference](../reference/elements.md) has a `step` column. Numbers, number lists,
 colours, opacity, axis ranges, viewer styles and cameras *tween* (move smoothly); everything else
 switches at once.
 
-The state after step k is the slide's starting state plus steps 1 to k. Going forward tweens to
-state k. Going back plays the same tween in reverse and ends exactly at state k - 1. Arriving on
-a slide from another slide sets its state at once (state 0 going forward, the last state going
-back). So a deck never drifts: any position can be reached from any other, and the result is
-the same.
+The state after step k is the slide's starting state plus steps 1 to k. With click steps only,
+each click is one *position* of the slide. Going forward tweens to state k. Going back plays the
+same tween in reverse and ends exactly at state k - 1. Arriving on a slide from another slide
+sets its state at once (position 0 going forward, the last position going back). So a deck never
+drifts: any position can be reached from any other, and the result is the same.
 
 A camera patch is partial: `camera={"zoom": 3}` keeps the target and the angles. `target=None`
 is the centre of the scene. `zoom` multiplies the fit of the view (at 1 the scene's box fills the
@@ -135,7 +143,8 @@ previous slide is drawn in its new place and animated from the old box and opaci
 viewer also tweens its camera, and the poses of bodies with the same name. Elements without a
 partner fade out or in. Here the viewer `stack` moves from the full slide to the left of a row and
 turns from the front view to the iso view. Use the same Python element on both slides, or a new
-element with the same `name`.
+element with the same `name`. When the box changes proportions, as here, the element scales
+evenly and the old picture fades out under the new one while both move.
 
 Names are what make this work. Give a name to every element you want to pair or to address in a
 step; names hold letters, digits, `_` and `-`, are unique on a slide, and the same name on two
@@ -152,7 +161,7 @@ and takes no layout space. An anchor is an element (its box; for a `Text`, the b
 or an element and a *part*: a line number of a `Code`, an id inside an `Svg`, a term of an
 `Equation`, or an object or body name of a `Viewer`, as here (`(small, "b5")`, the centre of the
 top block, followed as the camera moves). `{"element": viewer, "point": [x, y, z]}` anchors to a
-3D point.
+3D point. A `Callout` and a `Highlight` take the same anchors ([shapes](shapes.md)).
 
 ## Other elements
 
@@ -164,28 +173,18 @@ on named terms written `{{H}}` in the LaTeX. Inside braces, leave spaces around 
 
 ## Presenting
 
-| key | does |
-|---|---|
-| right, down, page down, space | next step or slide |
-| left, up, page up, shift + space | previous |
-| Home, End | first, last state |
-| `f` | full screen |
-| `o` or Escape | overview of all slides (arrows move, Enter jumps) |
-| `n` | opens the notes window: notes, the next step, a timer, the clock |
-
-A click in the outer 15 % of the window, or a horizontal swipe, also steps. The notes window and
-the deck follow each other; the arrow keys work in either.
-
-The URL ends in `#/<slide>/<step>` (`talk.html#/3/1` is slide 3 after one step) and follows you;
-reloading keeps the position.
+Open the page and step with the arrow keys; `f` is full screen, `o` the overview, `n` the
+presenter view with the notes, the next position and the time. The keys, the laser pointer, the
+pen, blank screens, planned times and rehearsal are in [presenting](presenting.md).
 
 ## Printing
 
-Open `talk.html?print=1`: the page shows one page per slide state, every step included. Print it
-to PDF from the browser; the page sets the paper to the canvas size, without margins. The talk
-above gives 14 pages.
+Open `talk.html?print=1`: the page shows one page per position of every slide. Print it to PDF
+from the browser; the page sets the paper to the canvas size, without margins. The talk above
+gives 14 pages. `python -m stagekit pdf talk.py` does the same without a browser window, and
+`video` and `pptx` make a video and a PowerPoint file of the deck ([exporting](exporting.md)).
 
 ## Serving while you write
 
 `python -m stagekit serve talk.py` serves the deck and reloads the page each time you save the
-script, keeping the slide and step. See [apps](apps.md).
+script, keeping the slide and position. See [apps](apps.md).

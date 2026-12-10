@@ -15,7 +15,21 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["api", "api_entry", "api_lines", "api_text", "schema"]
+__all__ = ["api", "api_entry", "api_lines", "api_text", "schema", "MODULE_NAMES"]
+
+MODULE_NAMES: dict[str, tuple[str, ...]] = {
+    "stagekit.scene": (
+        "mesh_object",
+        "lines_object",
+        "points_object",
+        "arrows_object",
+        "label_object",
+        "bodies_object",
+    ),
+    "stagekit.document": ("slide_stops", "last_stop", "stop_steps", "stop_schedule", "hidden_elements"),
+}
+"""Public names of submodules that the catalog lists after ``stagekit.__all__``, as ``module.name``:
+the scene object factories a Viewer takes, and the stop helpers that count positions."""
 
 _CONSTANTS = {
     "__version__": "Version of the stagekit package.",
@@ -77,6 +91,7 @@ _PLUMBING = {
     "scene_objects",
     "all_fields",
     "settable_fields",
+    "own_settable_fields",
 }
 """Wire plumbing methods left out of the catalog (they are for element authors, not users)."""
 
@@ -193,6 +208,8 @@ def _parameters(obj: Any, callable_: Any, docs: dict[str, dict]) -> list[dict]:
         default = p.default
         if field is not None and default is not inspect.Parameter.empty and field.default is not REQUIRED:
             default = field.default if default is None and field.default is not None else default
+        if p.default is None and name in getattr(obj, "api_defaults", {}):  # None stands for a kind's own default
+            default = obj.api_defaults[name]
         entry["default"] = None if required else _jsonable(default)
         choices = None
         if field is not None and "enum" in field.schema:
@@ -229,8 +246,17 @@ def _methods(cls: type) -> list[dict]:
             out.append({"name": name, "kind": "property", "summary": _summary(raw.__doc__)})
         elif callable(member):
             summary = _summary(member.__doc__)
+            if not summary:  # an undocumented override: its base documents it
+                summary = next(
+                    (
+                        _summary(vars(b)[name].__doc__)
+                        for b in cls.__mro__
+                        if name in vars(b) and _summary(vars(b)[name].__doc__)
+                    ),
+                    "",
+                )
             if not summary:
-                continue  # an undocumented override: its base documents it
+                continue
             kind = "classmethod" if isinstance(raw, classmethod) else "method"
             out.append({"name": name, "kind": kind, "signature": _signature(member), "summary": summary})
     return out
@@ -359,6 +385,8 @@ def _method_entry(owner: str, cls: Any, name: str) -> dict | None:
 def api() -> list[dict]:
     """Structured description of every public name (``stagekit.__all__``), in that order.
 
+    The names of :data:`MODULE_NAMES` follow, named ``module.name`` (``stagekit.scene.mesh_object``).
+
     Returns
     -------
     list of dict
@@ -373,9 +401,15 @@ def api() -> list[dict]:
     >>> entry["kind"], [p["choices"] for p in entry["parameters"] if p["name"] == "align"][0]
     ('class', ['left', 'center', 'right'])
     """
+    import importlib
+
     import stagekit
 
-    return [_entry(name, getattr(stagekit, name)) for name in stagekit.__all__]
+    entries = [_entry(name, getattr(stagekit, name)) for name in stagekit.__all__]
+    for module, names in MODULE_NAMES.items():
+        loaded = importlib.import_module(module)
+        entries += [_entry(f"{module}.{name}", getattr(loaded, name)) for name in names]
+    return entries
 
 
 def api_entry(name: str) -> dict:
@@ -386,11 +420,17 @@ def api_entry(name: str) -> dict:
     >>> api_entry("Slider")["summary"]
     'A number between ``min`` and ``max``.'
     """
+    import importlib
+
     import stagekit
     import stagekit.scene
 
     if name in stagekit.__all__:
         return _entry(name, getattr(stagekit, name))
+    for module, names in MODULE_NAMES.items():  # stagekit.scene.mesh_object, or mesh_object
+        short = name[len(module) + 1 :] if name.startswith(module + ".") else name
+        if short in names:
+            return _entry(f"{module}.{short}", getattr(importlib.import_module(module), short))
     owner, dot, member = name.partition(".")
     if dot:
         cls = getattr(stagekit, owner, None) if owner in stagekit.__all__ else None
@@ -405,7 +445,8 @@ def api_entry(name: str) -> dict:
         entry = _type_entry(name)
         if entry is not None:
             return entry
-    known = list(dict.fromkeys([*stagekit.__all__, *stagekit.scene.__all__, *schema()["$defs"]]))
+    extra = [n for names in MODULE_NAMES.values() for n in names]
+    known = list(dict.fromkeys([*stagekit.__all__, *extra, *stagekit.scene.__all__, *schema()["$defs"]]))
     close = difflib.get_close_matches(name, known, n=5, cutoff=0.4)
     hint = f"; did you mean {', '.join(close)}?" if close else ""
     raise KeyError(

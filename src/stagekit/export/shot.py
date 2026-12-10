@@ -27,6 +27,7 @@ import http.server
 import itertools
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -370,59 +371,129 @@ class Tab:
         if result.get("errorText"):
             raise RuntimeError(f"Chrome could not open {url}: {result['errorText']}")
 
-    def shot_url(self, url: str, slide: int | str, step: int) -> tuple[str, str]:
-        """``url`` with ``?shot=1``, a fresh token (so every shot is a full page load) and ``#/slide/step``."""
+    def mode_url(self, url: str, mode: str, slide: int | str | None = None, step: int | None = None) -> tuple[str, str]:
+        """``url`` with ``?<mode>=1`` (``shot``, ``print``, ``capture``), a fresh token (so every load is a full
+        page load) and, when ``slide`` is given, ``#/slide/step``."""
         token = f"{os.getpid()}-{next(self._tokens)}"
         parts = urllib.parse.urlsplit(url)
         query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-        query = [(k, v) for k, v in query if k not in ("shot", "_sk")] + [("shot", "1"), ("_sk", token)]
-        slide_part = urllib.parse.quote(str(slide), safe="")
+        query = [(k, v) for k, v in query if k not in (mode, "_sk")] + [(mode, "1"), ("_sk", token)]
+        fragment = ""
+        if slide is not None:
+            fragment = f"/{urllib.parse.quote(str(slide), safe='')}/{0 if step is None else step}"
         full = urllib.parse.urlunsplit(
-            (parts.scheme, parts.netloc, parts.path or "/", urllib.parse.urlencode(query), f"/{slide_part}/{step}")
+            (parts.scheme, parts.netloc, parts.path or "/", urllib.parse.urlencode(query), fragment)
         )
         return full, token
+
+    def shot_url(self, url: str, slide: int | str, step: int) -> tuple[str, str]:
+        """``url`` with ``?shot=1``, a fresh token (so every shot is a full page load) and ``#/slide/step``."""
+        return self.mode_url(url, "shot", slide, step)
+
+    def wait(self, expression: str, timeout: float | None, what: str) -> None:
+        """Poll a JavaScript expression until it is true; ``TimeoutError`` naming ``what`` (with the page text)."""
+        timeout = self.browser.timeout if timeout is None else timeout
+        deadline = time.monotonic() + timeout
+        while not self.evaluate(expression):
+            if time.monotonic() > deadline:
+                text = self.evaluate(
+                    "(document.getElementById('stagekit-app')||document.body||{innerText:''}).innerText.slice(0, 400)"
+                )
+                raise TimeoutError(f"{what} after {timeout:g} s; page text: {text!r}")
+            time.sleep(0.03)
 
     def load(self, url: str, slide: int | str, step: int, timeout: float | None = None) -> dict:
         """Open ``slide``/``step`` of a stagekit page in shot mode, wait until ready, return the report."""
         full, token = self.shot_url(url, slide, step)
         self.goto(full)
-        timeout = self.browser.timeout if timeout is None else timeout
         ready = f"location.search.includes('_sk={token}') && window.__stagekit_ready === true"
-        deadline = time.monotonic() + timeout
-        while not self.evaluate(ready):
-            if time.monotonic() > deadline:
-                text = self.evaluate(
-                    "(document.getElementById('stagekit-app')||document.body||{innerText:''}).innerText.slice(0, 400)"
-                )
-                raise TimeoutError(
-                    f"slide {slide} step {step} of {url} was not ready after {timeout:g} s "
-                    f"(window.__stagekit_ready never became true); page text: {text!r}"
-                )
-            time.sleep(0.03)
+        timeout = self.browser.timeout if timeout is None else timeout
+        what = f"slide {slide} step {step} of {url} was not ready (window.__stagekit_ready never became true)"
+        self.wait(ready, timeout, what)
         raw = self.evaluate("(document.getElementById('stagekit-report') || {}).textContent || null")
         if raw is None:
             raise RuntimeError(f"slide {slide} step {step}: the page is ready but has no #stagekit-report")
         return json.loads(raw)
 
+    def load_presenter(self, url: str, slide: int | str, step: int, timeout: float | None = None) -> dict:
+        """Open the presenter view (``?notes=1``) of a page at ``slide``/``step`` in shot mode and wait until
+        both of its pictures are drawn; return ``{"presenter": True, "slide", "step", "counters"}``."""
+        parts = urllib.parse.urlsplit(url)
+        query = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k != "notes"]
+        base = urllib.parse.urlunsplit((*parts[:3], urllib.parse.urlencode([*query, ("notes", "1")]), parts.fragment))
+        full, token = self.shot_url(base, slide, step)
+        self.goto(full)
+        ready = f"location.search.includes('_sk={token}') && window.__stagekit_ready === true"
+        timeout = self.browser.timeout if timeout is None else timeout
+        what = f"the presenter view at slide {slide} step {step} of {url} was not ready (its pictures were not drawn)"
+        self.wait(ready, timeout, what)
+        counters = self.evaluate("[...document.querySelectorAll('.sk-presenter-count')].map((e) => e.textContent)")
+        return {"presenter": True, "slide": slide, "step": step, "counters": counters}
+
+    def capture(
+        self, width: int, height: int, format: str = "png", quality: int | None = None, fast: bool = False
+    ) -> bytes:
+        """The top-left ``width`` x ``height`` CSS px as image bytes (``png``, ``jpeg`` or ``webp``) at the
+        viewport's device scale; ``fast`` asks Chrome for its fastest encoder settings (video frames)."""
+        params: dict[str, Any] = {
+            "format": format,
+            "clip": {"x": 0, "y": 0, "width": int(width), "height": int(height), "scale": 1},
+            "captureBeyondViewport": False,
+            "fromSurface": True,
+        }
+        if quality is not None and format != "png":
+            params["quality"] = int(quality)
+        if fast:
+            params["optimizeForSpeed"] = True
+        return base64.b64decode(self.call("Page.captureScreenshot", params)["data"])
+
     def screenshot(self, path: str | Path, width: int, height: int) -> Path:
         """Write a PNG of the top-left ``width`` x ``height`` CSS px (at the viewport's device scale)."""
-        result = self.call(
-            "Page.captureScreenshot",
-            {
-                "format": "png",
-                "clip": {"x": 0, "y": 0, "width": int(width), "height": int(height), "scale": 1},
-                "captureBeyondViewport": False,
-                "fromSurface": True,
-            },
-        )
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(base64.b64decode(result["data"]))
+        path.write_bytes(self.capture(width, height))
         return path
+
+    def print_pdf(self, width: int, height: int, ranges: str = "", timeout: float | None = None) -> bytes:
+        """``Page.printToPDF`` on paper of ``width`` x ``height`` CSS px, no margins, backgrounds printed."""
+        params = {
+            "printBackground": True,
+            "preferCSSPageSize": True,
+            "paperWidth": width / 96,
+            "paperHeight": height / 96,
+            "marginTop": 0,
+            "marginBottom": 0,
+            "marginLeft": 0,
+            "marginRight": 0,
+            "scale": 1,
+            "pageRanges": ranges,
+        }
+        return base64.b64decode(self.call("Page.printToPDF", params, timeout=timeout)["data"])
 
     def webgl(self) -> bool:
         """Whether this page can create a WebGL context."""
         return bool(self.evaluate("!!document.createElement('canvas').getContext('webgl2')"))
+
+    def webgl_renderer(self) -> str | None:
+        """The WebGL renderer of this page (unmasked when the browser says it), or None without WebGL."""
+        return self.evaluate(
+            "(() => { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return null;"
+            " const info = gl.getExtension('WEBGL_debug_renderer_info');"
+            " return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })()"
+        )
+
+
+def software_renderer(renderer: str | None) -> bool:
+    """Whether a WebGL renderer name is a software one (SwiftShader, llvmpipe, ...): frame times are CPU times.
+
+    Examples
+    --------
+    >>> software_renderer("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)")
+    True
+    >>> software_renderer("ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)")
+    False
+    """
+    return bool(renderer) and re.search(r"swiftshader|llvmpipe|softpipe|software", renderer, re.IGNORECASE) is not None
 
 
 # ----------------------------------------------------------------------------------------------
@@ -456,15 +527,18 @@ class Source:
 
     @property
     def steps(self) -> list[int]:
-        """Number of steps of each slide."""
-        return [len(slide["steps"]) for slide in self.data["slides"]]
+        """The last position of each slide: its number of stops after stop 0 (``last_stop``)."""
+        from ..document import last_stop
+
+        return [last_stop(slide) for slide in self.data["slides"]]
 
     def positions(self) -> list[tuple[int, int]]:
-        """Every ``(slide, step)`` (1-based slide, steps ``0..K``)."""
+        """Every ``(slide, position)``: 1-based slide, position ``0..N`` (stops completed)."""
         return [(i, k) for i, count in enumerate(self.steps, start=1) for k in range(count + 1)]
 
     def check_position(self, slide: int | str, step: int) -> int:
-        """The 1-based index of ``slide`` (index or name); raise ``ValueError`` when out of range."""
+        """The 1-based index of ``slide`` (index or name); raise ``ValueError`` when it or the position ``step``
+        (stops completed, ``0..N``) is out of range."""
         names = [s["name"] for s in self.data["slides"]]
         if isinstance(slide, str) and not slide.isdigit():
             if slide not in names:
@@ -476,7 +550,9 @@ class Source:
                 raise ValueError(f"slide must be 1..{len(names)} (or a slide name); got {slide!r}")
         count = self.steps[index - 1]
         if isinstance(step, bool) or not isinstance(step, int) or not 0 <= step <= count:
-            raise ValueError(f"slide {index} has {count} steps: step must be 0..{count}; got {step!r}")
+            raise ValueError(
+                f"slide {index} has positions 0..{count} (stops completed): step must be 0..{count}; got {step!r}"
+            )
         return index
 
 
@@ -616,8 +692,9 @@ def shot(
     bake: Mapping | None = None,
     object: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
+    presenter: bool = False,
 ) -> dict:
-    """Screenshot one slide and step at the document's logical size.
+    """Screenshot one slide and position at the document's logical size (or the presenter view there).
 
     Parameters
     ----------
@@ -626,7 +703,8 @@ def shot(
     slide : int or str, optional
         1-based slide index or slide name.
     step : int, optional
-        Steps applied (0 = before the first step).
+        The position: stops completed (0 = before the first click step; equal to the steps
+        applied when every step is a click step).
     out : path, optional
         The PNG to write.
     scale : float, optional
@@ -637,11 +715,15 @@ def shot(
         Name of the deck in a script.
     timeout : float, optional
         Seconds to wait for Chrome and for the slide to be ready.
+    presenter : bool, optional
+        Picture the presenter view (``?notes=1``) at that position instead, at the same size: the
+        pictures of the current and the next state, the notes, the counters (the clocks read 0).
 
     Returns
     -------
     dict
-        The ``stagekit-report`` of that slide and step.
+        The ``stagekit-report`` of that slide and position; with ``presenter``,
+        ``{"presenter": True, "slide", "step", "counters"}``.
 
     Examples
     --------
@@ -657,7 +739,7 @@ def shot(
         tab = browser.tab()
         width, height = page.size
         tab.viewport(width, height, scale)
-        result = tab.load(page.url, index, step)
+        result = tab.load_presenter(page.url, index, step) if presenter else tab.load(page.url, index, step)
         tab.screenshot(out, width, height)
         return result
 
@@ -671,7 +753,7 @@ def shots(
     object: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> list[dict]:
-    """Screenshot every slide and step with one browser.
+    """Screenshot every slide and position (stops completed) with one browser.
 
     Parameters
     ----------
@@ -687,7 +769,7 @@ def shots(
     Returns
     -------
     list of dict
-        ``{"slide", "step", "image", "report"}`` per slide and step, in order.
+        ``{"slide", "step", "image", "report"}`` per slide and position (``step``), in order.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -712,7 +794,7 @@ def report(
     object: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> list[dict]:
-    """The parsed shot-mode reports of every slide and step (or of one slide, or one slide and step).
+    """The parsed shot-mode reports of every slide and position (or of one slide, or one slide and position).
 
     Parameters
     ----------
@@ -721,14 +803,14 @@ def report(
     slide : int or str, optional
         Only this slide.
     step : int, optional
-        Only this step (needs ``slide``).
+        Only this position, stops completed (needs ``slide``).
     bake, object, timeout : optional
         See :func:`shot`.
 
     Returns
     -------
     list of dict
-        One ``stagekit-report`` per slide and step (keys ``slide``, ``step``, ``ready_ms``,
+        One ``stagekit-report`` per slide and position (keys ``slide``, ``step``, ``ready_ms``,
         ``frame_ms``, ``overflow``, ``errors``).
     """
     if step is not None and slide is None:
@@ -769,7 +851,7 @@ def sheet(
     object: str | None = None,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> Path:
-    """A contact sheet PNG of every slide and step, labelled ``<slide>.<step>`` and the slide title.
+    """A contact sheet PNG of every slide and position, labelled ``<slide>.<position>`` and the slide title.
 
     The thumbnails are screenshots; the sheet is an HTML grid of them, screenshotted (no imaging
     library needed).

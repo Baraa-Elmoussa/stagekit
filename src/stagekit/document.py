@@ -11,6 +11,7 @@ The wire format is described in ``docs/contract.md`` and ``schema/document.schem
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Callable
 from collections.abc import Iterator
@@ -26,10 +27,15 @@ from ._contract import DEFAULT_SIZE
 from ._contract import DEFAULT_STEP_DURATION
 from ._contract import DOCUMENT_VERSION
 from ._contract import EASES
+from ._contract import EFFECT_SIDES
+from ._contract import EMPHASIS_EFFECTS
+from ._contract import ENTER_EFFECTS
 from ._contract import MODES
 from ._contract import NAME_PATTERN
 from ._contract import REQUIRED
+from ._contract import SIDES
 from ._contract import TRANSITIONS
+from ._contract import TRIGGERS
 from ._contract import Field
 from ._contract import check
 from ._contract import nullable
@@ -46,6 +52,7 @@ from .theme import as_theme
 __all__ = [
     "Element",
     "Patch",
+    "Effect",
     "Step",
     "Slide",
     "Deck",
@@ -55,6 +62,13 @@ __all__ = [
     "Decoder",
     "COMMON_FIELDS",
     "check_name",
+    "slide_stops",
+    "last_stop",
+    "stop_steps",
+    "stop_schedule",
+    "schedule_conflicts",
+    "presence_problems",
+    "hidden_elements",
 ]
 
 
@@ -111,6 +125,7 @@ COMMON_FIELDS: tuple[Field, ...] = (
         nullable(ref("Box")),
         None,
         doc="[x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout.",
+        dynamic=True,
         settable=True,
         tween="numbers",
         normalize=_box,
@@ -308,7 +323,7 @@ class Element:
         if not props:
             raise TypeError(f"{self._label()}.set() needs at least one prop")
         fields = self.all_fields()
-        settable = self.settable_fields()
+        settable = self.own_settable_fields()
         checked = {}
         for key, value in props.items():
             if key not in fields:
@@ -324,6 +339,10 @@ class Element:
             checked[key] = self.check_patch_value(settable[key], value)
         return Patch(self, checked)
 
+    def own_settable_fields(self) -> dict[str, Field]:
+        """Fields a step may set on this element (a Shape: only those of its kind)."""
+        return self.settable_fields()
+
     def check_patch_value(self, f: Field, value: Any) -> Any:
         """Validate a value set by a step (subclasses may accept partial values, e.g. a camera)."""
         return self.check_literal(f, value)
@@ -331,6 +350,91 @@ class Element:
     def complete_patch_value(self, prop: str, previous: Any, value: Any) -> Any:
         """The complete state value after a patch (default: the patch value itself)."""
         return value
+
+    # -- effects ----------------------------------------------------------------------------------
+
+    def enter(self, effect: str = "fade", side: str | None = None) -> Effect:
+        """An effect for :meth:`Slide.step` that brings this element in.
+
+        An element whose first enter or exit on a slide is an enter is hidden on that slide until
+        the step that enters it (no ``visible=False`` needed). Going back plays the effect
+        backwards, which hides the element again.
+
+        Parameters
+        ----------
+        effect : {"fade", "fly", "zoom", "wipe"}, optional
+            ``fade``: opacity 0 to 1; ``fly``: moves in from outside the canvas; ``zoom``: grows
+            from its centre while fading in; ``wipe``: the visible part grows from one side.
+        side : {"left", "right", "top", "bottom"}, optional
+            ``fly``: the side it comes from (default ``"bottom"``); ``wipe``: the side the visible
+            part grows from (default ``"left"``). Other effects take no side.
+
+        Returns
+        -------
+        Effect
+
+        Examples
+        --------
+        >>> from stagekit import Deck, Text
+        >>> s = Deck().slide("Effects")
+        >>> note = Text("Comes in later", name="note")
+        >>> _ = s.add(note)
+        >>> step = s.step(note.enter("fly", side="left"), duration=0.8)
+        >>> step.effects[0].side
+        'left'
+        """
+        return Effect(self, "enter", effect, side)
+
+    def exit(self, effect: str = "fade", side: str | None = None) -> Effect:
+        """An effect for :meth:`Slide.step` that takes this element out: its :meth:`enter` played backwards.
+
+        The element stays hidden on the slide after the step (until an enter). An element whose
+        first enter or exit on a slide is an exit is shown from the start.
+
+        Parameters
+        ----------
+        effect : {"fade", "fly", "zoom", "wipe"}, optional
+            As for :meth:`enter`, backwards.
+        side : {"left", "right", "top", "bottom"}, optional
+            ``fly``: the side it leaves by (default ``"bottom"``); ``wipe``: the side the visible
+            part shrinks to (default ``"left"``).
+
+        Returns
+        -------
+        Effect
+
+        Examples
+        --------
+        >>> from stagekit import Deck, Text
+        >>> s = Deck().slide("Effects")
+        >>> old = Text("Goes away", name="old")
+        >>> _ = s.add(old)
+        >>> _ = s.step(old.exit("wipe", side="right"))
+        """
+        return Effect(self, "exit", effect, side)
+
+    def emphasize(self, effect: str = "pulse") -> Effect:
+        """An effect for :meth:`Slide.step` that draws attention to this element without changing the state.
+
+        Parameters
+        ----------
+        effect : {"pulse", "flash"}, optional
+            ``pulse``: grows to 1.1 times its size about its centre and back; ``flash``: fades out
+            and back in once.
+
+        Returns
+        -------
+        Effect
+
+        Examples
+        --------
+        >>> from stagekit import Deck, Equation
+        >>> s = Deck().slide("Effects")
+        >>> eq = Equation(r"{{H}} = {{w}} L", name="eq")
+        >>> _ = s.add(eq)
+        >>> _ = s.step(eq.emphasize("pulse"), duration=0.5)
+        """
+        return Effect(self, "emphasis", effect)
 
     # -- tree -------------------------------------------------------------------------------------
 
@@ -473,46 +577,400 @@ class Patch:
         return f"Patch({name}, {self.props})"
 
 
-class Step:
-    """One click of a slide: patches applied together, tweened over ``duration`` seconds.
+def _moves_canvas_content(element: Element) -> Element | None:
+    """A descendant placed in canvas coordinates (``at`` or a canvas shape), or None."""
+    for child in element.walk():
+        if child is element:
+            continue
+        if child.props.get("at") is not None or getattr(child, "on_canvas", False):
+            return child
+    return None
 
-    Create steps with :meth:`Slide.step`.
+
+def _transition_seconds(transition: str, tokens: dict) -> float:
+    """Seconds a slide transition plays: ``none`` 0, ``morph`` theme morph-duration, else transition-duration."""
+    if transition == "none":
+        return 0.0
+    return float(tokens["morph-duration"] if transition == "morph" else tokens["transition-duration"])
+
+
+def _canvas_shape_in(container: Element) -> Element | None:
+    """A canvas shape (line, arrow, polygon, callout, highlight) among the descendants of ``container``, or None."""
+    for child in container.walk():
+        if child is not container and getattr(child, "on_canvas", False):
+            return child
+    return None
+
+
+def _placed_container_problem(container: Element) -> str | None:
+    """The message refusing a container placed with ``at`` that holds a canvas shape, or None."""
+    if not container.children:
+        return None
+    shape = _canvas_shape_in(container)
+    if shape is None:
+        return None
+    return (
+        f"{shape._label()} is a canvas shape (drawn in canvas coordinates wherever it is added) inside "
+        f"{container._label()}, which is placed with at=: it would be offset by the container's box and "
+        f"clipped to it; add it to the slide itself (slide.add(...)), not to the container"
+    )
+
+
+class Effect(Patch):
+    """An effect of a step on one element: an enter, an exit or an emphasis.
+
+    Create effects with :meth:`Element.enter`, :meth:`Element.exit` and :meth:`Element.emphasize`
+    and pass them to :meth:`Slide.step` with the patches. An effect plays over its step's
+    ``duration`` with its ``ease`` and animates only the element's wrapper (``transform``,
+    ``opacity``, ``clip-path``); going back plays it backwards.
 
     Parameters
     ----------
-    patches : list of Patch
-        Element and param patches, in order.
+    target : Element
+        The element (not a Connector).
+    kind : {"enter", "exit", "emphasis"}
+        What the effect does to the element's presence: shows it, hides it, or neither.
+    effect : {"fade", "fly", "zoom", "wipe", "pulse", "flash"}
+        ``fade``, ``fly``, ``zoom``, ``wipe`` for enter and exit; ``pulse``, ``flash`` for emphasis.
+    side : {"left", "right", "top", "bottom"}, optional
+        For ``fly`` (default ``"bottom"``) and ``wipe`` (default ``"left"``) only.
+
+    Examples
+    --------
+    >>> from stagekit import Text
+    >>> Effect(Text("a", name="a"), "enter", "wipe").side
+    'left'
+    """
+
+    def __init__(self, target: Element, kind: str, effect: str, side: str | None = None) -> None:
+        if not isinstance(target, Element):
+            raise TypeError(f"an effect's target must be an element; got {type(target).__name__}")
+        if target.type == "connector":
+            raise TypeError(
+                f"{target._label()}: a Connector takes no effects (it is drawn over the slide); give it "
+                "opacity=0 and a step connector.set(opacity=1), or draw an Arrow shape and give that effects"
+            )
+        choices = {"enter": ENTER_EFFECTS, "exit": ENTER_EFFECTS, "emphasis": EMPHASIS_EFFECTS}
+        if kind not in choices:
+            raise ValueError(f"effect kind must be one of 'enter', 'exit', 'emphasis'; got {kind!r}")
+        if effect not in choices[kind]:
+            what = "emphasize" if kind == "emphasis" else kind
+            raise ValueError(
+                f"{target._label()}.{what}(): unknown effect {effect!r}; valid effects: {', '.join(choices[kind])}"
+            )
+        if effect in EFFECT_SIDES:
+            side = EFFECT_SIDES[effect] if side is None else side
+            if side not in SIDES:
+                raise ValueError(f"{target._label()}: {effect} side must be one of {', '.join(SIDES)}; got {side!r}")
+        elif side is not None:
+            raise ValueError(
+                f"{target._label()}: effect {effect!r} takes no side (only {', '.join(EFFECT_SIDES)} do); got {side!r}"
+            )
+        if effect in ("fly", "zoom", "pulse") and target.container:
+            inner = _moves_canvas_content(target)
+            if inner is not None:
+                raise ValueError(
+                    f"{target._label()}: a {effect} would move {inner._label()}, which is placed in canvas "
+                    "coordinates (at=, or a line, arrow, polygon, callout or highlight); give the effect to the "
+                    "children instead, or use fade or wipe"
+                )
+        super().__init__(target, {})
+        self.kind = kind
+        self.effect = effect
+        self.side = side
+
+    def __repr__(self) -> str:
+        side = f", side={self.side!r}" if self.side else ""
+        return f"Effect({self.target._label()}, {self.kind!r}, {self.effect!r}{side})"
+
+
+class Step:
+    """One step of a slide: patches and effects applied together, tweened over ``duration`` seconds.
+
+    Create steps with :meth:`Slide.step`. A ``click`` step starts a new stop (a click of the
+    presenter); ``with`` and ``after`` steps belong to the stop of the click step before them and
+    play by themselves.
+
+    Parameters
+    ----------
+    patches : list of Patch or Effect
+        Element and param patches and element effects, in order.
     duration : float, optional
         Seconds.
     ease : {"linear", "in", "out", "inOut"}, optional
         Easing curve.
+    trigger : {"click", "with", "after"}, optional
+        ``click``: waits for the next click; ``with``: starts when the previous step starts;
+        ``after``: starts when the previous step ends.
+    delay : float, optional
+        Seconds added to the start (after the click, or after the start or end of the previous step).
     """
 
-    def __init__(self, patches: list[Patch], duration: float = DEFAULT_STEP_DURATION, ease: str = DEFAULT_EASE) -> None:
+    def __init__(
+        self,
+        patches: list[Patch],
+        duration: float = DEFAULT_STEP_DURATION,
+        ease: str = DEFAULT_EASE,
+        trigger: str = "click",
+        delay: float = 0.0,
+    ) -> None:
         if ease not in EASES:
             raise ValueError(f"step ease must be one of {', '.join(repr(e) for e in EASES)}; got {ease!r}")
         if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not duration >= 0:
             raise ValueError(f"step duration must be a number of seconds >= 0; got {duration!r}")
+        if trigger not in TRIGGERS:
+            raise ValueError(f"step trigger must be one of {', '.join(repr(t) for t in TRIGGERS)}; got {trigger!r}")
+        if isinstance(delay, bool) or not isinstance(delay, (int, float)) or not 0 <= delay < float("inf"):
+            raise ValueError(f"step delay must be a number of seconds >= 0; got {delay!r}")
         if not patches:
-            raise ValueError("a step needs at least one patch or param value")
+            raise ValueError("a step needs at least one patch, effect or param value")
         self.patches = list(patches)
         self.duration = float(duration)
         self.ease = ease
+        self.trigger = trigger
+        self.delay = float(delay)
         keys: set[tuple[int, str]] = set()
         for patch in self.patches:
-            for prop in patch.props:
+            props = ["$effect"] if isinstance(patch, Effect) else list(patch.props)
+            for prop in props:
                 key = (id(patch.target), prop)
                 if key in keys:
+                    if prop == "$effect":
+                        raise ValueError(f"a step gives {patch.target._label()} two effects; use two steps")
                     raise ValueError(f"a step sets {patch!r} prop {prop!r} twice")
                 keys.add(key)
 
+    @property
+    def effects(self) -> list[Effect]:
+        """The effects of the step, in order."""
+        return [p for p in self.patches if isinstance(p, Effect)]
+
     def __repr__(self) -> str:
-        return f"Step({self.patches}, duration={self.duration}, ease={self.ease!r})"
+        timing = "" if self.trigger == "click" else f", trigger={self.trigger!r}"
+        timing += f", delay={self.delay}" if self.delay else ""
+        return f"Step({self.patches}, duration={self.duration}, ease={self.ease!r}{timing})"
+
+
+# ----------------------------------------------------------------------------------------------
+# stops, schedules and presence (docs/contract.md section 5)
+# ----------------------------------------------------------------------------------------------
+
+_EPSILON = 1e-9
+
+
+def _steps_of(slide: Any) -> list:
+    return slide.steps if isinstance(slide, Slide) else slide["steps"]
+
+
+def _timing(step: Any) -> tuple[str, float, float]:
+    """``(trigger, delay, duration)`` of a Step or a wire step."""
+    if isinstance(step, Step):
+        return step.trigger, step.delay, step.duration
+    return step.get("trigger", "click"), float(step.get("delay", 0.0)), float(step["duration"])
+
+
+def slide_stops(slide: Slide | dict) -> list[list[int]]:
+    """The stops of a slide: for each stop, the 0-based indices of its steps.
+
+    A stop is a ``click`` step and the ``with`` / ``after`` steps that follow it. Steps before the
+    first click step form stop 0 (empty when the first step is a click step), which plays when the
+    slide is entered forward. Stop 0 always exists, so a slide has ``len(stops)`` positions,
+    ``0 .. len(stops) - 1``. Every position in stagekit (the URL hash, the notes window, ``shot
+    --step``, ``sheet``, ``check``, print) counts stops; a slide whose steps are all ``click`` steps
+    has one stop per step, as in version 0.1.
+
+    Parameters
+    ----------
+    slide : Slide or dict
+        A slide, or a slide of a document (its ``steps`` read ``trigger``, default ``"click"``).
+
+    Returns
+    -------
+    list of list of int
+
+    Examples
+    --------
+    >>> after, click, with_ = {"duration": 1, "trigger": "after"}, {"duration": 1}, {"duration": 1, "trigger": "with"}
+    >>> slide_stops({"steps": [after, click, with_]})
+    [[0], [1, 2]]
+    >>> slide_stops({"steps": [{"duration": 1}, {"duration": 1}]})
+    [[], [0], [1]]
+    """
+    stops: list[list[int]] = [[]]
+    for index, step in enumerate(_steps_of(slide)):
+        if _timing(step)[0] == "click":
+            stops.append([index])
+        else:
+            stops[-1].append(index)
+    return stops
+
+
+def last_stop(slide: Slide | dict) -> int:
+    """The last position of a slide: its number of click steps (``len(steps)`` when every step is a click step).
+
+    Examples
+    --------
+    >>> last_stop({"steps": [{"duration": 1}, {"duration": 1, "trigger": "with"}]})
+    1
+    """
+    return len(slide_stops(slide)) - 1
+
+
+def stop_steps(slide: Slide | dict, stop: int) -> int:
+    """How many steps are applied at position ``stop`` (the state of the slide is ``state(stop_steps)``).
+
+    Examples
+    --------
+    >>> stop_steps({"steps": [{"duration": 1, "trigger": "with"}, {"duration": 1}, {"duration": 1}]}, 1)
+    2
+    """
+    stops = slide_stops(slide)
+    if isinstance(stop, bool) or not isinstance(stop, int) or not 0 <= stop < len(stops):
+        raise ValueError(f"stop must be 0..{len(stops) - 1}; got {stop!r}")
+    return sum(len(s) for s in stops[: stop + 1])
+
+
+def stop_schedule(steps: list) -> list[tuple[float, float]]:
+    """Start and end of each step of one stop, in seconds from the start of the stop.
+
+    The first step starts at its ``delay``; a ``with`` step starts ``delay`` after the start of the
+    step before it, an ``after`` step ``delay`` after its end. The stop's duration is the largest
+    end (0 for an empty stop).
+
+    Parameters
+    ----------
+    steps : list
+        The steps of one stop, in order: Steps, wire steps, or ``(trigger, delay, duration)`` tuples.
+
+    Returns
+    -------
+    list of (float, float)
+
+    Examples
+    --------
+    >>> stop_schedule([("click", 0.0, 1.0), ("with", 0.5, 1.0), ("after", 0.0, 2.0)])
+    [(0.0, 1.0), (0.5, 1.5), (1.5, 3.5)]
+    """
+    out: list[tuple[float, float]] = []
+    for step in steps:
+        trigger, delay, duration = step if isinstance(step, tuple) else _timing(step)
+        if not out:
+            start = delay
+        elif trigger == "with":
+            start = out[-1][0] + delay
+        else:
+            start = out[-1][1] + delay
+        out.append((start, start + duration))
+    return out
+
+
+def schedule_conflicts(schedule: list[tuple[float, float]], keys: list[list]) -> list[tuple[int, int, Any]]:
+    """Pairs of steps of one stop that tween the same key at overlapping times.
+
+    Two steps conflict on a key both set (a param, an element prop, or an element's effect) when
+    they start at the same time or their intervals overlap by more than an instant. A step that
+    starts exactly when the other ends does not conflict.
+
+    Returns
+    -------
+    list of (int, int, key)
+        ``(earlier step, later step, key)`` with step indices into ``schedule``.
+
+    Examples
+    --------
+    >>> schedule_conflicts([(0.0, 1.0), (0.5, 1.5), (1.5, 2.0)], [["x"], ["x"], ["x"]])
+    [(0, 1, 'x')]
+    """
+    out = []
+    for b in range(len(schedule)):
+        for a in range(b):
+            (sa, ea), (sb, eb) = schedule[a], schedule[b]
+            if abs(sa - sb) < _EPSILON or (sa < eb - _EPSILON and sb < ea - _EPSILON):
+                out.extend((a, b, key) for key in keys[b] if key in keys[a])
+    return out
+
+
+def hidden_elements(slide: dict, steps: int) -> list[str]:
+    """Names of the elements of a document slide that effects hide after ``steps`` steps (``state(steps)``).
+
+    An element is hidden before its first effect when that effect (emphases aside) is an enter;
+    each enter shows it and each exit hides it. Elements without effects are never hidden by
+    effects (their ``visible`` prop is separate).
+
+    Examples
+    --------
+    >>> slide = {"steps": [{"duration": 1, "effects": [{"element": "a", "kind": "enter"}]}]}
+    >>> hidden_elements(slide, 0), hidden_elements(slide, 1)
+    (['a'], [])
+    """
+    kinds: dict[str, list[str]] = {}
+    for step in slide["steps"]:
+        for effect in step.get("effects", []):
+            kinds.setdefault(effect["element"], []).append(effect["kind"])
+    hidden = {}
+    for name, sequence in kinds.items():
+        first = next((k for k in sequence if k != "emphasis"), None)
+        hidden[name] = first == "enter"
+    for step in slide["steps"][:steps]:
+        for effect in step.get("effects", []):
+            if effect["kind"] != "emphasis":
+                hidden[effect["element"]] = effect["kind"] == "exit"
+    return [name for name, value in hidden.items() if value]
+
+
+def presence_problems(effects: list[tuple[int, str]], label: str) -> list[str]:
+    """Problems of one element's effects on one slide, given as ``(step number, kind)`` in step order.
+
+    The element is hidden before its first effect when that effect (ignoring emphases) is an enter,
+    else shown; an enter shows it, an exit hides it. Entering a shown element, exiting a hidden
+    one, and emphasizing a hidden one are problems.
+
+    Examples
+    --------
+    >>> presence_problems([(1, "enter"), (2, "emphasis"), (3, "exit")], "Text('a')")
+    []
+    >>> presence_problems([(1, "emphasis"), (2, "enter")], "Text('a')")[0].split(";")[0]
+    "step 1 emphasizes Text('a'), which is hidden then (before its first enter, in step 2)"
+    """
+    first = next(((number, kind) for number, kind in effects if kind != "emphasis"), None)
+    shown = first is None or first[1] != "enter"
+    why = "shown from the start (its first enter or exit is an exit)" if shown else ""
+    last: int | None = None
+    problems = []
+    for number, kind in effects:
+        if last is not None:
+            hidden_why = f"exited in step {last}"
+        else:  # hidden from the start: the first enter or exit is an enter
+            hidden_why = f"before its first enter, in step {first[0] if first else '?'}"
+        if kind == "enter":
+            if shown:
+                reason = f"entered in step {last}" if last is not None else why
+                problems.append(f"step {number} enters {label}, which is already shown ({reason}); exit it first")
+            shown, last = True, number
+        elif kind == "exit":
+            if not shown:
+                problems.append(f"step {number} exits {label}, which is hidden then ({hidden_why}); enter it first")
+            shown, last = False, number
+        elif not shown:
+            problems.append(
+                f"step {number} emphasizes {label}, which is hidden then ({hidden_why}); emphasize it after it entered"
+            )
+    return problems
 
 
 # ----------------------------------------------------------------------------------------------
 # slides and decks
 # ----------------------------------------------------------------------------------------------
+
+
+def _seconds(value: Any, what: str, zero: bool) -> float | None:
+    """None, or a finite number of seconds (>= 0 when ``zero``, else > 0) as a float."""
+    if value is None:
+        return None
+    ok = isinstance(value, (int, float, np.integer, np.floating)) and not isinstance(value, (bool, np.bool_))
+    if not ok or not (float(value) >= 0 if zero else float(value) > 0) or float(value) == float("inf"):
+        raise ValueError(f"{what} must be a number of seconds {'>= 0' if zero else '> 0'} or None; got {value!r}")
+    return float(value)
 
 
 class Slide:
@@ -532,12 +990,17 @@ class Slide:
         Slide name (default ``slide-<n>``). Usable in the URL hash.
     params : dict, optional
         Param (or param name) -> value set when the slide is entered, before its steps.
+    advance : float, optional
+        Seconds after the slide's last stop has finished playing (or after arriving on it) at which
+        the deck goes on to the next slide by itself; default: wait for a click.
+    time : float, optional
+        Planned seconds on this slide; the presenter view compares the time spent with it.
 
     Examples
     --------
     >>> from stagekit import Deck, Text
     >>> deck = Deck("Talk")
-    >>> s = deck.slide("Intro")
+    >>> s = deck.slide("Intro", time=60)
     >>> _ = s.add(Text("Hello", name="hello"))
     >>> _ = s.step(s["hello"].set(opacity=0.5))
     """
@@ -549,6 +1012,8 @@ class Slide:
         transition: str = "fade",
         name: str | None = None,
         params: dict | None = None,
+        advance: float | None = None,
+        time: float | None = None,
     ) -> None:
         from .elements import Column
 
@@ -563,6 +1028,8 @@ class Slide:
         self.title = title
         self.notes = notes
         self.transition = transition
+        self.advance = _seconds(advance, "slide advance", zero=True)
+        self.time = _seconds(time, "slide time", zero=False)
         self.name = None if name is None else check_name(name, "slide name")
         self.root: Element = Column()
         self.steps: list[Step] = []
@@ -583,6 +1050,12 @@ class Slide:
         for element in elements:
             if not isinstance(element, Element):
                 raise TypeError(f"Slide.add takes elements (Text, Viewer, Row, ...); got {type(element).__name__}")
+        for element in elements:
+            for inner in element.walk():
+                if inner.props.get("at") is not None:
+                    problem = _placed_container_problem(inner)
+                    if problem:
+                        raise ValueError(problem)
         self.root.children.extend(elements)
         try:
             self.check_names()
@@ -637,18 +1110,32 @@ class Slide:
         *patches: Patch,
         duration: float = DEFAULT_STEP_DURATION,
         ease: str = DEFAULT_EASE,
+        trigger: str = "click",
+        delay: float = 0.0,
         **params: Any,
     ) -> Step:
-        """Add a step: element patches and param values applied together.
+        """Add a step: element patches, element effects and param values applied together.
+
+        A ``click`` step waits for the presenter's click and starts a new stop; ``with`` and
+        ``after`` steps join the stop of the click step before them and play by themselves (steps
+        before the first click step play when the slide is entered forward). Going back plays the
+        whole stop backwards.
 
         Parameters
         ----------
-        *patches : Patch
-            From :meth:`Element.set` and :meth:`Param.set <stagekit.params.Param.set>`.
+        *patches : Patch or Effect
+            From :meth:`Element.set`, :meth:`Param.set <stagekit.params.Param.set>`,
+            :meth:`Element.enter`, :meth:`Element.exit` and :meth:`Element.emphasize`.
         duration : float, optional
             Seconds of the tween.
         ease : {"linear", "in", "out", "inOut"}, optional
             Easing curve.
+        trigger : {"click", "with", "after"}, optional
+            ``click``: starts on the next click; ``with``: together with the previous step;
+            ``after``: when the previous step has ended.
+        delay : float, optional
+            Seconds to wait before starting (after the click, or after the previous step started
+            or ended).
         **params
             Param name -> target value (the param must already be used in the deck; otherwise
             pass ``param.set(value)``).
@@ -659,18 +1146,20 @@ class Slide:
 
         Examples
         --------
-        >>> from stagekit import Deck, Controls, Time
+        >>> from stagekit import Deck, Controls, Text, Time
         >>> t = Time("increment", frames=121)
         >>> s = Deck().slide()
-        >>> _ = s.add(Controls(t))
+        >>> note = Text("Watch the hinge", name="note")
+        >>> _ = s.add(Controls(t), note)
         >>> step = s.step(increment=t.end, duration=3)
+        >>> step = s.step(note.enter("fade"), trigger="with", delay=1.0)
         """
         items = list(patches)
         for patch in items:
             if not isinstance(patch, Patch):
                 raise TypeError(
-                    f"Slide.step takes patches (element.set(...), param.set(...)) and param=value keywords; "
-                    f"got {type(patch).__name__}"
+                    f"Slide.step takes patches (element.set(...), param.set(...)), effects (element.enter(...), "
+                    f"element.exit(...), element.emphasize(...)) and param=value keywords; got {type(patch).__name__}"
                 )
         if params:
             known = self.known_params()
@@ -682,9 +1171,65 @@ class Slide:
                         f"{', '.join(known) or 'none'} (or pass a Param patch: param.set(value))"
                     )
                 items.append(param.set(value))
-        step = Step(items, duration=duration, ease=ease)
+        for patch in items:
+            if (
+                isinstance(patch.target, Element)
+                and not isinstance(patch, Effect)
+                and patch.props.get("at") is not None
+            ):
+                problem = _placed_container_problem(patch.target)
+                if problem:
+                    raise ValueError(problem)
+        step = Step(items, duration=duration, ease=ease, trigger=trigger, delay=delay)
+        problems = self._check_steps([*self.steps, step])
+        if problems:
+            raise ValueError(problems[0])
         self.steps.append(step)
         return step
+
+    def _check_steps(self, steps: list[Step]) -> list[str]:
+        """Problems of effects (presence) and of overlapping steps in one stop, for these steps."""
+        problems: list[str] = []
+        sequences: dict[int, list[tuple[int, str]]] = {}
+        targets: dict[int, Element] = {}
+        for number, step in enumerate(steps, start=1):
+            for effect in step.effects:
+                sequences.setdefault(id(effect.target), []).append((number, effect.kind))
+                targets[id(effect.target)] = effect.target
+        for key, sequence in sequences.items():
+            problems += presence_problems(sequence, targets[key]._label())
+        stops = slide_stops({"steps": steps})
+        for stop in stops:
+            schedule = stop_schedule([steps[i] for i in stop])
+            keys: list[list] = []
+            labels: dict[Any, str] = {}
+            for i in stop:
+                step_keys = []
+                for patch in steps[i].patches:
+                    target = patch.target
+                    if isinstance(patch, Effect):
+                        key = (id(target), "$effect")
+                        labels[key] = f"an effect of {target._label()}"
+                    elif isinstance(target, Param):
+                        key = ("param", target.name)
+                        labels[key] = f"param {target.name!r}"
+                    else:
+                        for prop in patch.props:
+                            key = (id(target), prop)
+                            labels[key] = f"{target._label()} prop {prop!r}"
+                            step_keys.append(key)
+                        continue
+                    step_keys.append(key)
+                keys.append(step_keys)
+            for a, b, key in schedule_conflicts(schedule, keys):
+                (sa, ea), (sb, eb) = schedule[a], schedule[b]
+                problems.append(
+                    f"steps {stop[a] + 1} and {stop[b] + 1} of slide {self._label()} both play {labels[key]} at "
+                    f"overlapping times ({sa:g}-{ea:g} s and {sb:g}-{eb:g} s from the start of their stop); "
+                    f"give step {stop[b] + 1} trigger='after' or a delay of at least "
+                    f"{steps[stop[b]].delay + ea - sb:g} s"
+                )
+        return problems
 
 
 def _params_of(slides: list[Slide]) -> dict[str, Param]:
@@ -965,9 +1510,13 @@ class Deck:
         Logical canvas ``(width, height)`` in px; the runtime scales it to the window.
     bake : dict, optional
         The default bake grid of the deck's computed values: param name (or Param) -> number of
-        samples or the sample values, as for :meth:`save`. Used by ``save()`` and by the commands
-        ``build``, ``check``, ``shot`` and ``sheet`` whenever they are given no bake of their own;
-        ``serve()`` ignores it (live values are computed live).
+        samples or the sample values, as for :meth:`save`. Used by ``save()``, by the commands
+        ``build``, ``check``, ``shot`` and ``sheet`` and by the exports ``pdf``, ``video`` and ``pptx``
+        (commands and functions) whenever they are given no bake of their own; ``serve()`` ignores
+        it (live values are computed live).
+    loop : bool, optional
+        After the last slide comes the first (and before the first, the last): with slides that
+        ``advance`` by themselves, the deck runs forever.
 
     Examples
     --------
@@ -986,9 +1535,12 @@ class Deck:
         theme: str | Theme | dict | None = None,
         size: tuple[int, int] = DEFAULT_SIZE,
         bake: dict | None = None,
+        loop: bool = False,
     ) -> None:
         if not isinstance(title, str):
             raise TypeError(f"Deck title must be a string; got {title!r}")
+        if not isinstance(loop, bool):
+            raise TypeError(f"Deck loop must be True or False; got {loop!r}")
         if self.mode not in MODES:  # pragma: no cover - subclass misuse
             raise ValueError(f"mode must be one of {MODES}")
         self.title = title
@@ -999,6 +1551,7 @@ class Deck:
         self.size: tuple[int, int] = (int(size[0]), int(size[1]))
         self.slides: list[Slide] = []
         self.bake = _bake_grid(bake)
+        self.loop = loop
 
     # -- content ----------------------------------------------------------------------------------
 
@@ -1009,9 +1562,13 @@ class Deck:
         transition: str = "fade",
         name: str | None = None,
         params: dict | None = None,
+        advance: float | None = None,
+        time: float | None = None,
     ) -> Slide:
         """Create a slide at the end of the deck and return it (see :class:`Slide` for the parameters)."""
-        return self.add(Slide(title=title, notes=notes, transition=transition, name=name, params=params))
+        return self.add(
+            Slide(title=title, notes=notes, transition=transition, name=name, params=params, advance=advance, time=time)
+        )
 
     def add(self, slide: Slide) -> Slide:
         """Append an existing slide and return it."""
@@ -1030,6 +1587,154 @@ class Deck:
     def params(self) -> dict[str, Param]:
         """Every param used in the deck, by name."""
         return _params_of(self.slides)
+
+    # -- rehearsal --------------------------------------------------------------------------------
+
+    def apply_timings(self, timings: dict | str | Path, advance: bool = False) -> Deck:
+        """Apply the times of a rehearsal (from the presenter view) to the slides; return the deck.
+
+        The presenter view's rehearsal measures, for every slide, the seconds spent at each of its
+        positions: from the moment the deck arrived at the position (a click, or the slide coming
+        on) to the moment it left it, summed over visits. It gives them as JSON (and as a call of
+        this method), which is what ``timings`` holds::
+
+            {"stagekit": "timings", "version": 1, "title": "Talk",
+             "slides": [{"name": "slide-1", "seconds": 23.4, "stops": [5.0, 12.4, 6.0]}, ...]}
+
+        ``stops[p]`` is the time at position ``p`` (``0 .. N``) and ``seconds`` their sum; when they
+        disagree by more than the rounding of the stops (0.05 s each) the stops win. Slides are
+        matched by name: a slide given no ``name`` is ``slide-<n>`` (its 1-based place in the deck),
+        whatever ``Slide.name`` says in Python (``None``). A name the deck does not have, a slide
+        whose number of stops is not the deck's, or another ``stagekit`` / ``version`` raises
+        ``ValueError``.
+
+        Without ``advance``: every slide with time spent on it gets ``time`` = that time (the plan the
+        presenter view measures the talk against); slides not in ``timings``, or not visited
+        (0 s), keep their ``time``. A file covering part of the deck is fine.
+
+        With ``advance=True`` the deck also plays by itself at the rehearsed pace, and every slide
+        must have been rehearsed (``ValueError`` naming those missing or not visited). On each slide
+        every click step becomes an ``after`` step (the slide then has one stop) whose ``delay``
+        (added to its own) makes it start when it was clicked in the rehearsal, and the slide's
+        ``advance`` is set (an existing one is overwritten) to the time left after its last stop.
+        With ``R[p]`` the rehearsed time at position ``p``, ``T[p]`` the duration of stop ``p``,
+        ``L[p]`` the end of its last step (in list order), and ``X`` the slide's transition
+        (``none``: 0, ``morph``: theme ``morph-duration``, else ``transition-duration``) for stop 0
+        of every slide but the first: a position's time starts when the deck arrives there, but
+        stop 0 of a slide entered from the one before starts when its transition has ended, so the
+        transition is subtracted; the first slide plays none (a page opened at the start of the
+        deck enters it without one). Then the click step of stop ``p + 1`` gets
+        ``delay += max(0, max(R[p] - X0, T[p]) - L[p])`` (``X0`` = ``X`` for ``p = 0``, else 0:
+        never before stop ``p`` has finished), and ``advance = max(0, R[N] - X0 - T[N])``. When
+        a click step then starts at the same time as a step of the stop before on the same key (a
+        switch at the end of a stop, for example), its delay is raised by the smallest amount the
+        overlap rule accepts (whole milliseconds; the order of the steps is kept). Delays and
+        ``advance`` are rounded to 0.001 s.
+
+        Parameters
+        ----------
+        timings : dict or path
+            The rehearsal JSON (above; ``docs/contract.md`` section 10), or the path of a file
+            holding it (the presenter view's **Save timings.json**).
+        advance : bool, optional
+            Also make the deck play by itself at the rehearsed pace.
+
+        Returns
+        -------
+        Deck
+            This deck, changed in place.
+
+        Examples
+        --------
+        >>> from stagekit import Deck, Text
+        >>> deck = Deck("Talk")
+        >>> s = deck.slide("Intro")
+        >>> note = Text("later", name="note")
+        >>> _ = s.add(note)
+        >>> _ = s.step(note.enter("fade"), duration=0.5)
+        >>> timings = {"slides": [{"name": "slide-1", "seconds": 12.5, "stops": [10.0, 2.5]}]}
+        >>> _ = deck.apply_timings(timings, advance=True)
+        >>> s.time, s.steps[0].trigger, s.steps[0].delay, s.advance
+        (12.5, 'after', 10.0, 2.0)
+        """
+        if isinstance(timings, (str, Path)):
+            timings = json.loads(Path(timings).read_text(encoding="utf-8"))
+        if not isinstance(timings, dict) or not isinstance(timings.get("slides"), list):
+            raise TypeError("timings must be the rehearsal JSON of the presenter view: a dict with a 'slides' list")
+        if timings.get("stagekit", "timings") != "timings" or timings.get("version", 1) != 1:
+            raise ValueError(
+                f"timings: not rehearsal timings version 1 (stagekit={timings.get('stagekit')!r}, "
+                f"version={timings.get('version')!r})"
+            )
+        names = self._slide_names()
+        by_name = dict(zip(names, self.slides))
+        tokens = self.theme.tokens
+        rehearsed: dict[str, list[float]] = {}
+        for entry in timings["slides"]:
+            if not isinstance(entry, dict) or not {"name", "seconds", "stops"} <= set(entry):
+                raise ValueError(f"timings: each slide needs name, seconds and stops; got {entry!r}")
+            slide = by_name.get(entry["name"])
+            if slide is None:
+                raise ValueError(
+                    f"timings: no slide named {entry['name']!r} in the deck; slides: {', '.join(names)} "
+                    "(rehearse again after renaming or reordering slides)"
+                )
+            stops = [float(x) for x in entry["stops"]]
+            if len(stops) != len(slide_stops(slide)):
+                raise ValueError(
+                    f"timings: slide {entry['name']!r} has {len(slide_stops(slide))} stops in the deck but "
+                    f"{len(stops)} in the timings; rehearse again"
+                )
+            if not all(math.isfinite(x) and x >= 0 for x in [*stops, float(entry["seconds"])]):
+                raise ValueError(f"timings: slide {entry['name']!r}: seconds and stops must be finite and >= 0")
+            rehearsed[entry["name"]] = stops
+        if advance:
+            missing = [
+                name + ("" if name not in rehearsed else " (not visited)")
+                for name in names
+                if sum(rehearsed.get(name, [0.0])) <= 0
+            ]
+            if missing:
+                raise ValueError(
+                    f"timings: advance=True needs the rehearsed time of every slide; missing: {', '.join(missing)} "
+                    "(rehearse the whole talk, or apply_timings(timings) without advance to plan times only)"
+                )
+        for entry in timings["slides"]:
+            slide = by_name[entry["name"]]
+            stops = rehearsed[entry["name"]]
+            seconds = float(entry["seconds"])
+            total = sum(stops)
+            if abs(seconds - total) > 0.05 * len(stops) + 1e-9:
+                seconds = round(total, 3)  # the stops win
+            if seconds <= 0:
+                continue  # not visited during the rehearsal
+            slide.time = seconds
+            if advance:
+                first = slide is self.slides[0]
+                self._self_running(slide, stops, 0.0 if first else _transition_seconds(slide.transition, tokens))
+        return self
+
+    @staticmethod
+    def _self_running(slide: Slide, rehearsed: list[float], transition: float) -> None:
+        """Make one slide play by itself at a rehearsed pace (see :meth:`apply_timings`)."""
+        stops = slide_stops(slide)
+        pauses = []
+        for p, stop in enumerate(stops):
+            schedule = stop_schedule([slide.steps[i] for i in stop])
+            last_end = schedule[-1][1] if schedule else 0.0
+            total = max((end for _, end in schedule), default=0.0)
+            pauses.append((rehearsed[p] - (transition if p == 0 else 0.0), last_end, total))
+        for p, stop in enumerate(stops[1:]):
+            spent, last_end, total = pauses[p]
+            click = slide.steps[stop[0]]
+            click.trigger = "after"
+            # never before the stop has finished playing (two steps would then overlap)
+            click.delay = round(click.delay + max(0.0, max(spent, total) - last_end), 3)
+            # the merged stop: a step that now starts with a step before it on the same key moves on
+            while slide._check_steps(slide.steps):
+                click.delay = round(click.delay + 0.001, 3)
+        spent, _, total = pauses[-1]
+        slide.advance = round(max(0.0, spent - total), 3)
 
     # -- building ---------------------------------------------------------------------------------
 
@@ -1060,6 +1765,8 @@ class Deck:
             "buffers": {key: store.descriptor(key) for key in store.ids()},
             "slides": slides,
         }
+        if self.loop:
+            data["loop"] = True  # 0.2 fields are written only when they differ from their default
         document = Document(data, store, dict(encoder.live), self.bake)
         from .validate import validate_document
 
@@ -1101,8 +1808,24 @@ class Deck:
         steps = []
         for k, step in enumerate(slide.steps, start=1):
             values: dict[str, Any] = {}
+            effects: list[dict] = []
             for patch in step.patches:
                 target = patch.target
+                if isinstance(patch, Effect):
+                    if id(target) not in on_slide:
+                        raise ValueError(
+                            f"step {k} of slide {slide._label()} gives an effect to {target._label()}, which is not "
+                            "on this slide"
+                        )
+                    effects.append(
+                        {
+                            "element": encoder.element_name(target),
+                            "kind": patch.kind,
+                            "effect": patch.effect,
+                            "side": patch.side,
+                        }
+                    )
+                    continue
                 if isinstance(target, Param):
                     values[encoder.param(target)] = target.check_value(patch.props["value"])
                     continue
@@ -1116,8 +1839,16 @@ class Deck:
                     complete = target.complete_patch_value(prop, previous, value)
                     state[(id(target), prop)] = complete
                     values[f"{element_name}.{prop}"] = encoder.value(complete)
-            steps.append({"set": values, "duration": step.duration, "ease": step.ease})
-        return {
+            wire: dict[str, Any] = {"set": values, "duration": step.duration, "ease": step.ease}
+            # 0.2 fields are written only when they differ from their default (0.1 documents stay the same)
+            if step.trigger != "click":
+                wire["trigger"] = step.trigger
+            if step.delay:
+                wire["delay"] = step.delay
+            if effects:
+                wire["effects"] = effects
+            steps.append(wire)
+        out = {
             "name": name,
             "title": slide.title,
             "notes": slide.notes,
@@ -1126,6 +1857,11 @@ class Deck:
             "root": root,
             "steps": steps,
         }
+        if slide.advance is not None:
+            out["advance"] = slide.advance
+        if slide.time is not None:
+            out["time"] = slide.time
+        return out
 
     # -- JSON -------------------------------------------------------------------------------------
 
@@ -1145,7 +1881,9 @@ class Deck:
         decoder = Decoder(params, store)
         deck_cls = App if data["mode"] == "app" else Deck
         deck = deck_cls.__new__(deck_cls)
-        Deck.__init__(deck, data["title"], Theme.__from_data__(data["theme"]), tuple(data["size"]))
+        Deck.__init__(
+            deck, data["title"], Theme.__from_data__(data["theme"]), tuple(data["size"]), loop=data.get("loop", False)
+        )
         for entry in data["slides"]:
             slide = Slide(
                 title=entry["title"],
@@ -1153,6 +1891,8 @@ class Deck:
                 transition=entry["transition"],
                 name=entry["name"],
                 params={params[k]: v for k, v in entry["params"].items()},
+                advance=entry.get("advance"),
+                time=entry.get("time"),
             )
             slide.root = Element.from_node(entry["root"], decoder)
             by_name = {e.name: e for e in slide.elements()}
@@ -1167,7 +1907,17 @@ class Deck:
                         patches.append(Patch(params[key], {"value": value}))
                 for element, props in element_props.items():
                     patches.append(Patch(by_name[element], props))
-                slide.steps.append(Step(patches, duration=step["duration"], ease=step["ease"]))
+                for effect in step.get("effects", []):
+                    patches.append(Effect(by_name[effect["element"]], effect["kind"], effect["effect"], effect["side"]))
+                slide.steps.append(
+                    Step(
+                        patches,
+                        duration=step["duration"],
+                        ease=step["ease"],
+                        trigger=step.get("trigger", "click"),
+                        delay=step.get("delay", 0.0),
+                    )
+                )
             deck.add(slide)
         if isinstance(deck, App):
             deck._slide = deck.slides[0]

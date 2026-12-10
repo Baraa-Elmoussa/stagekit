@@ -12,9 +12,12 @@ import binascii
 import functools
 from typing import Any
 
+from ._contract import CANVAS_SHAPE_KINDS
 from ._contract import DEFS
 from ._contract import DOCUMENT_VERSION
 from ._contract import DTYPES
+from ._contract import EFFECT_SIDES
+from ._contract import EMPHASIS_EFFECTS
 from ._contract import MODES
 from ._contract import STEP_KEY_PATTERN
 from ._contract import array
@@ -26,10 +29,16 @@ from ._contract import ref
 from ._contract import tagged_union
 from ._contract import tuple_of
 from .document import ELEMENT_TYPES
+from .document import presence_problems
+from .document import schedule_conflicts
+from .document import slide_stops
+from .document import stop_schedule
 from .elements import ELEMENT_CLASSES
 from .elements import ELEMENT_DEFS
 from .elements import SERIES_NAMING
+from .elements import SHAPE_PROPS
 from .elements import equation_terms
+from .elements import shape_problems
 from .params import PARAM_KINDS
 from .params import param_from_wire
 from .scene.objects import scene_defs
@@ -96,8 +105,21 @@ def _schema() -> dict:
             },
             "duration": {"type": "number", "minimum": 0, "description": "Seconds."},
             "ease": ref("Ease"),
+            "trigger": {
+                **ref("Trigger"),
+                "description": "click (starts a stop; the default when missing), with (starts with the previous "
+                "step) or after (starts when the previous step ends).",
+            },
+            "delay": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Seconds added to the start; 0 when missing.",
+            },
+            "effects": {**array(ref("Effect")), "description": "Effects on element wrappers; [] when missing."},
         },
-        description="One click: values set together, tweened over duration.",
+        required=["set", "duration", "ease"],
+        description="One step: values set together and effects, played over duration. Keys added in 0.2 (trigger, "
+        "delay, effects) are written only when they differ from their default.",
     )
     defs["Slide"] = obj(
         {
@@ -112,8 +134,20 @@ def _schema() -> dict:
             },
             "root": ref("Node"),
             "steps": array(ref("Step")),
+            "advance": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Seconds after the last stop has finished at which the deck goes on by itself; "
+                "missing = wait for a click.",
+            },
+            "time": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Planned seconds on the slide (presenter view); missing = no plan.",
+            },
         },
-        description="One slide.",
+        required=["name", "title", "notes", "transition", "params", "root", "steps"],
+        description="One slide. Keys added in 0.2 (advance, time) are written only when set.",
     )
     top = obj(
         {
@@ -132,7 +166,13 @@ def _schema() -> dict:
                 "additionalProperties": ref("Buffer"),
             },
             "slides": array(ref("Slide"), minItems=1),
-        }
+            "loop": {
+                "type": "boolean",
+                "description": "After the last slide, the first (and before the first, the last); false when "
+                "missing (written only when true).",
+            },
+        },
+        required=["stagekit", "title", "mode", "size", "theme", "params", "buffers", "slides"],
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -404,6 +444,16 @@ class _Checker:
                 element = props[end]["element"]
                 if element not in slide_names:
                     self.problem(f"{path}.props.{end}: no element {element!r} on this slide")
+        if kind == "shape":
+            for text in shape_problems(props, f"{path} (shape {node['name']!r})"):
+                self.problem(text)
+            for end in ("target", "around"):
+                anchor = props.get(end)
+                if isinstance(anchor, dict) and "element" in anchor:
+                    if anchor["element"] not in slide_names:
+                        self.problem(f"{path}.props.{end}: no element {anchor['element']!r} on this slide")
+                    elif anchor["element"] == node["name"]:
+                        self.problem(f"{path}.props.{end}: a shape cannot point at itself")
         for i, child in enumerate(node["children"]):
             self.element(child, f"{path}.children[{i}]", slide_names)
 
@@ -426,10 +476,13 @@ class _Checker:
             nodes[node["name"]] = node
             stack.extend(node["children"])
         self.element(slide["root"], f"{path}.root", nodes)
+        self.check_placed_containers(slide, nodes, path)
         for name, value in slide["params"].items():
             self.check_param_value(name, value, f"{path}.params.{name}")
         defs = _schema()["$defs"]
         for k, step in enumerate(slide["steps"], start=1):
+            if not step["set"] and not step.get("effects"):
+                self.problem(f"{path}.steps[{k - 1}]: the step sets nothing and has no effect")
             for key, value in step["set"].items():
                 where = f"{path}.steps[{k - 1}].set[{key!r}]"
                 if "." not in key:
@@ -444,6 +497,11 @@ class _Checker:
                     continue
                 cls = ELEMENT_TYPES[node["type"]]
                 settable = cls.settable_fields()
+                if node["type"] == "shape" and node["props"].get("kind") in SHAPE_PROPS:
+                    shape_kind = node["props"]["kind"]
+                    settable = {
+                        k: f for k, f in settable.items() if k in SHAPE_PROPS[shape_kind] or k in ("visible", "opacity")
+                    }
                 if prop not in settable:
                     self.problem(
                         f"{where}: {node['type']} prop {prop!r} is not settable; settable props: {', '.join(settable)}"
@@ -465,6 +523,91 @@ class _Checker:
                     terms = equation_terms(node["props"]["latex"])
                     if value not in terms:
                         self.problem(f"{where}: unknown term {value!r}; terms: {', '.join(terms)}")
+                if node["type"] == "shape":
+                    if prop == "at" and value is None and node["props"].get("kind") == "callout":
+                        self.problem(f"{where}: a callout keeps a box: at must be [x, y, w, h], not null")
+                    if prop == "points":
+                        for text in shape_problems({"kind": node["props"].get("kind"), "points": value}, where):
+                            self.problem(text)
+            seen: set[str] = set()
+            for i, effect in enumerate(step.get("effects", [])):
+                self.check_effect(effect, nodes, f"{path}.steps[{k - 1}].effects[{i}]", slide["name"])
+                if effect["element"] in seen:
+                    self.problem(
+                        f"{path}.steps[{k - 1}].effects[{i}]: a second effect of {effect['element']!r} in one step"
+                    )
+                seen.add(effect["element"])
+        self.check_timing(slide, nodes, path)
+
+    def check_placed_containers(self, slide: dict, nodes: dict[str, dict], path: str) -> None:
+        """A canvas shape inside a container placed with ``at`` (in the node, or by a step) would be offset."""
+        placed = {name for name, node in nodes.items() if node["props"].get("at") is not None}
+        for step in slide["steps"]:
+            for key, value in step["set"].items():
+                if key.endswith(".at") and value is not None:
+                    placed.add(key[:-3])
+        for name in sorted(placed):
+            node = nodes.get(name)
+            stack = list(node["children"]) if node else []
+            while stack:
+                inner = stack.pop()
+                if inner["type"] == "shape" and inner["props"].get("kind") in CANVAS_SHAPE_KINDS:
+                    self.problem(
+                        f"{path}: canvas shape {inner['name']!r} is inside {name!r}, which is placed with at: canvas "
+                        "shapes are drawn in canvas coordinates wherever they are added and would be offset and "
+                        "clipped by the container's box; add it to the slide itself"
+                    )
+                    break
+                stack.extend(inner["children"])
+
+    def check_effect(self, effect: dict, nodes: dict[str, dict], where: str, slide: str) -> None:
+        node = nodes.get(effect["element"])
+        if node is None:
+            self.problem(f"{where}: no element {effect['element']!r} on slide {slide!r}; elements: {', '.join(nodes)}")
+            return
+        if node["type"] == "connector":
+            self.problem(f"{where}: a connector takes no effects")
+        emphasis = effect["kind"] == "emphasis"
+        if emphasis != (effect["effect"] in EMPHASIS_EFFECTS):
+            valid = "pulse, flash" if emphasis else "fade, fly, zoom, wipe"
+            self.problem(f"{where}: {effect['kind']} effect {effect['effect']!r}; valid effects: {valid}")
+        if (effect["side"] is None) == (effect["effect"] in EFFECT_SIDES):
+            need = "needs a side" if effect["side"] is None else "takes no side"
+            self.problem(f"{where}: effect {effect['effect']!r} {need} (only {', '.join(EFFECT_SIDES)} take one)")
+        if effect["effect"] in ("fly", "zoom", "pulse") and node["children"]:
+            stack = list(node["children"])
+            while stack:
+                inner = stack.pop()
+                props = inner["props"]
+                if props.get("at") is not None or (
+                    inner["type"] == "shape" and props.get("kind") in CANVAS_SHAPE_KINDS
+                ):
+                    self.problem(
+                        f"{where}: a {effect['effect']} of {effect['element']!r} would move {inner['name']!r}, which "
+                        "is placed in canvas coordinates; give the effect to the children, or use fade or wipe"
+                    )
+                    break
+                stack.extend(inner["children"])
+
+    def check_timing(self, slide: dict, nodes: dict[str, dict], path: str) -> None:
+        """Effects on each element in a consistent order; no two steps of a stop on one key at once."""
+        steps = slide["steps"]
+        sequences: dict[str, list[tuple[int, str]]] = {}
+        for k, step in enumerate(steps, start=1):
+            for effect in step.get("effects", []):
+                sequences.setdefault(effect["element"], []).append((k, effect["kind"]))
+        for name, sequence in sequences.items():
+            for text in presence_problems(sequence, f"element {name!r}"):
+                self.problem(f"{path}: {text}")
+        for stop in slide_stops(slide):
+            schedule = stop_schedule([steps[i] for i in stop])
+            keys = [[*steps[i]["set"], *(f"{e['element']}.$effect" for e in steps[i].get("effects", []))] for i in stop]
+            for a, b, key in schedule_conflicts(schedule, keys):
+                what = f"the effects of {key.split('.')[0]!r}" if key.endswith(".$effect") else repr(key)
+                self.problem(
+                    f"{path}.steps[{stop[b]}]: steps {stop[a] + 1} and {stop[b] + 1} play {what} at overlapping "
+                    f"times ({schedule[a][0]:g}-{schedule[a][1]:g} s and {schedule[b][0]:g}-{schedule[b][1]:g} s)"
+                )
 
     def run(self) -> list[str]:
         for name, entry in self.data["params"].items():

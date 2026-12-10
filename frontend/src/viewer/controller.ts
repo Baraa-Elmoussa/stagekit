@@ -1,10 +1,12 @@
 // One viewer: its scene, camera, tweens, pointer input and its share of the page's renderer.
 // The Vue component (component.ts) only forwards props and lifecycle to this class.
 
-import { AmbientLight, Box3, Color, DirectionalLight, Group, Object3D, OrthographicCamera, PerspectiveCamera, Scene, Vector3 } from "three";
+import { AmbientLight, Box3, Color, DirectionalLight, Group, Object3D, OrthographicCamera, PerspectiveCamera, Scene, Vector3, type Camera } from "three";
 import type { Box, Camera as CameraSpec, Ease, ObjectStyle, SceneObject, Vec3 } from "@/contract/types";
+import { clock } from "@/core/capture";
 import { canvasScale } from "@/core/geometry";
 import type { AnchorPoint, ElementContext, PropPatch } from "@/core/registry";
+import type { ParamValue } from "@/core/store";
 import { BodiesItem } from "./bodies";
 import {
   applyCamera,
@@ -24,7 +26,8 @@ import {
 } from "./camera";
 import { parseHex } from "./color";
 import { expandObjects, liveIds, sameValue } from "./fields";
-import { createLeaf, NO_STYLES, type Item, type ItemEnv, type LeafObject, type StyleMap } from "./objects";
+import { boundsAt, boundsOf, differsFrom } from "./frame";
+import { createLeaf, LabelItem, NO_STYLES, type Item, type ItemEnv, type LeafObject, type StyleMap } from "./objects";
 import { sharedRenderer, type FrameClient, type SharedRenderer } from "./renderer";
 import { readTheme } from "./theme";
 
@@ -94,6 +97,11 @@ export interface ControllerOptions {
   ctx: ElementContext;
   settings: ViewerSettings;
   shot?: boolean;
+  /**
+   * The param values of position 0 of the viewer's slide (its `params` and the params its steps
+   * set, at the slide's initial state): the frame is measured on the geometry there (frame.ts).
+   */
+  initialParams?: Record<string, ParamValue>;
 }
 
 export class ViewerController implements FrameClient {
@@ -109,6 +117,7 @@ export class ViewerController implements FrameClient {
   private readonly items = new Map<string, Item>();
   private readonly env: ItemEnv;
   private readonly shot: boolean;
+  private readonly initialParams: Record<string, ParamValue>;
   private settings: ViewerSettings;
   private view: CameraState;
   private bounds: Bounds | null = null;
@@ -153,6 +162,7 @@ export class ViewerController implements FrameClient {
     this.canvas = options.canvas;
     this.ctx = options.ctx;
     this.shot = options.shot ?? false;
+    this.initialParams = options.initialParams ?? {};
     this.renderer = sharedRenderer();
     const context2d = this.canvas.getContext("2d");
     if (!context2d) throw new Error("no 2D canvas context");
@@ -197,7 +207,7 @@ export class ViewerController implements FrameClient {
     this.active = true;
     this.env.theme = readTheme(this.root);
     this.needsMeasure = true;
-    this.update(performance.now());
+    this.update(clock.now());
   }
 
   /** The slide stopped being current: finish tweens at their targets and stop drawing. */
@@ -220,7 +230,7 @@ export class ViewerController implements FrameClient {
 
   /** First paint after mount, so a viewer shown during a transition is not blank. */
   paintOnce(): void {
-    if (!this.drawnOnce) this.update(performance.now());
+    if (!this.drawnOnce) this.update(clock.now());
   }
 
   dispose(): void {
@@ -250,7 +260,7 @@ export class ViewerController implements FrameClient {
     const t0 = performance.now();
     this.needsSample = true;
     for (const item of this.items.values()) for (const p of item.params) this.changed.add(p);
-    this.update(t0);
+    this.update(clock.now()); // animation time from the page clock; t0 only measures
     if (sync) this.renderer.finish();
     return performance.now() - t0;
   }
@@ -383,19 +393,16 @@ export class ViewerController implements FrameClient {
     }
   }
 
-  /** Scene bounds as first drawn (computed once; animation does not change them). */
+  /**
+   * Scene bounds, computed once (animation does not change them), on the geometry of position 0 of
+   * the slide: when the page arrived at other param values, the objects are read at the initial
+   * ones (frame.ts); without geometry there, the items as they are.
+   */
   private computeBounds(): void {
-    const box = new Box3();
-    for (const item of this.items.values()) item.expandBounds(box, null);
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new Vector3());
-    const radius = box.min.distanceTo(box.max) / 2;
-    this.bounds = {
-      center: [center.x, center.y, center.z],
-      radius: radius > 1e-9 ? radius : 1,
-      min: [box.min.x, box.min.y, box.min.z],
-      max: [box.max.x, box.max.y, box.max.z],
-    };
+    const initial = this.initialParams;
+    const atStart = differsFrom(this.ctx.params, initial) ? boundsAt(this.settings.objects, this.env, initial) : null;
+    const bounds = atStart ?? boundsOf(this.items.values());
+    if (bounds) this.bounds = bounds;
   }
 
   /** The fit of a camera for this viewport: the projected scene box and the labels fit (contract section 7). */
@@ -473,7 +480,7 @@ export class ViewerController implements FrameClient {
         this.view = to;
         this.userMoved = false;
       } else {
-        this.cameraTween = { from: cloneCamera(this.view), to, start: performance.now(), duration: patch.duration * 1000, ease: patch.ease, direction: patch.direction, fitFrom: this.fit };
+        this.cameraTween = { from: cloneCamera(this.view), to, start: clock.now(), duration: patch.duration * 1000, ease: patch.ease, direction: patch.direction, fitFrom: this.fit };
       }
       this.request();
       return true;
@@ -491,7 +498,7 @@ export class ViewerController implements FrameClient {
         // where it is (like every other tween) instead of jumping to its old target first.
         for (const item of this.items.values()) item.holdLook();
         this.styles = from;
-        this.styleTween = { from, to, start: performance.now(), duration: patch.duration * 1000, ease: patch.ease, direction: patch.direction };
+        this.styleTween = { from, to, start: clock.now(), duration: patch.duration * 1000, ease: patch.ease, direction: patch.direction };
       }
       this.request();
       return true;
@@ -512,7 +519,7 @@ export class ViewerController implements FrameClient {
   morphFrom(snapshot: unknown, duration: number, ease: Ease): void {
     const snap = snapshot as MorphSnapshot | null;
     if (this.disposed || !snap || !snap.camera || this.shot || !(duration > 0)) return;
-    const now = performance.now();
+    const now = clock.now();
     const ms = duration * 1000;
     if (this.needsReconcile) this.reconcile();
     this.morphUntil = now + ms;
@@ -618,6 +625,34 @@ export class ViewerController implements FrameClient {
     return { x: this.origin[0] + ((v.x + 1) / 2) * this.logicalW, y: this.origin[1] + ((1 - v.y) / 2) * this.logicalH };
   }
 
+  /**
+   * The box a highlight around a part frames (contract section 6, "highlight"), in logical canvas px:
+   * a label's text box as drawn; an object's or a body's bounding box (posed) projected on the screen
+   * and cut to the viewer box. Null for a 3D point, an unknown part, or one not drawn.
+   */
+  partBox(part: string | null, point: Vec3 | null): Box | null {
+    if (point || part === null) return null;
+    if (!this.measured) this.measure();
+    let label: LabelItem | null = null;
+    const item = this.items.get(part);
+    if (item instanceof LabelItem) label = item;
+    else if (!item) for (const it of this.items.values()) if (it instanceof BodiesItem) label = label ?? it.labelPart(part);
+    if (label) {
+      const box = label.screenBox();
+      return box ? [this.origin[0] + box[0], this.origin[1] + box[1], box[2], box[3]] : null;
+    }
+    const bounds = new Box3();
+    if (item) item.expandBounds(bounds, null);
+    else for (const it of this.items.values()) if (it instanceof BodiesItem && it.boundsOfPart(part, bounds)) break;
+    if (bounds.isEmpty()) return null;
+    const camera = this.activeCamera();
+    if (!this.drawnOnce) {
+      if (!this.cameraTween && !this.userMoved) this.fit = this.fitFor(this.view);
+      applyCamera(camera, this.view, this.bounds ?? FALLBACK_BOUNDS, Math.max(1, this.deviceW), Math.max(1, this.deviceH), this.fit);
+    }
+    return projectedBox(bounds, camera, this.origin, this.logicalW, this.logicalH);
+  }
+
   private centerOf(name: string, out: Vector3): boolean {
     const item = this.items.get(name);
     if (item) return item.center(out);
@@ -652,7 +687,7 @@ export class ViewerController implements FrameClient {
     on("dblclick", (e) => {
       if (!this.settings.orbit) return;
       e.stopPropagation();
-      this.cameraTween = { from: cloneCamera(this.view), to: cameraFromSpec(this.settings.camera), start: performance.now(), duration: 400, ease: "inOut", direction: "forward", fitFrom: this.fit };
+      this.cameraTween = { from: cloneCamera(this.view), to: cameraFromSpec(this.settings.camera), start: clock.now(), duration: 400, ease: "inOut", direction: "forward", fitFrom: this.fit };
       this.request();
     });
     on("contextmenu", (e) => {
@@ -791,4 +826,32 @@ function logicalOrigin(el: HTMLElement, rect: DOMRect, scale: number): [number, 
     y += node.offsetTop;
   }
   return [x, y];
+}
+
+/**
+ * The screen box of a world box: its 8 corners projected with `camera`, in px of a viewport of
+ * `width` x `height` at `origin` (logical canvas px), cut to the viewport; null when nothing of it is
+ * in front of the camera inside the viewport.
+ */
+export function projectedBox(bounds: Box3, camera: Camera, origin: readonly [number, number], width: number, height: number): Box | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const v = new Vector3();
+  for (let i = 0; i < 8; i++) {
+    v.set(i & 1 ? bounds.max.x : bounds.min.x, i & 2 ? bounds.max.y : bounds.min.y, i & 4 ? bounds.max.z : bounds.min.z).project(camera);
+    const x = ((v.x + 1) / 2) * width;
+    const y = ((1 - v.y) / 2) * height;
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  x0 = Math.max(0, x0);
+  y0 = Math.max(0, y0);
+  x1 = Math.min(width, x1);
+  y1 = Math.min(height, y1);
+  if (!(x1 >= x0 && y1 >= y0)) return null;
+  return [origin[0] + x0, origin[1] + y0, x1 - x0, y1 - y0];
 }

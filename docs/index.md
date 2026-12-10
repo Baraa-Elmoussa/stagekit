@@ -2,8 +2,10 @@
 
 stagekit turns Python data and COMPAS geometry into interactive presentations that run in a web
 browser: slide decks, slides that behave like small apps, rigid blocks that move, plots linked to
-3D views. You write a Python script; stagekit writes one HTML file that works offline, or serves
-the page from your Python process when its values come from your own functions.
+3D views, diagrams of shapes that build themselves step by step. You write a Python script;
+stagekit writes one HTML file that works offline, or serves the page from your Python process when
+its values come from your own functions. You present it from the browser, with a presenter view,
+a laser pointer and a pen, and export it to PDF, to a video or to PowerPoint pictures.
 
 It is for engineers and researchers who already compute their results in Python, often with
 COMPAS, and want to show them as they are: a collapse mechanism played increment by increment, an
@@ -17,8 +19,9 @@ pip install .                    # from a checkout; numpy is the only dependency
 pip install ".[live,compas]"     # live mode (starlette, uvicorn, websockets) and COMPAS
 ```
 
-Python 3.10 or newer. The checking and screenshot commands use the Chrome, Chromium, Edge or Brave
-already installed on the machine.
+Python 3.10 or newer. The checking, screenshot and export commands use the Chrome, Chromium, Edge
+or Brave already installed on the machine; `video` also needs `ffmpeg` (or writes PNG frames
+without it), and `pptx` the extra `pip install ".[pptx]"`.
 
 ## A first deck
 
@@ -59,13 +62,16 @@ then called by Python each time the slider moves.
 - [Concepts](concepts.md): the model behind every page. Read it first; it is short.
 - The guide, one task per page: [show geometry](guide/show-geometry.md),
   [parameters](guide/parameters.md), [rigid bodies](guide/rigid-bodies.md),
-  [plots](guide/plots.md), [decks](guide/decks.md), [apps](guide/apps.md),
-  [extending](guide/custom.md), [checking](guide/checking.md).
-- [Command line](cli.md): `serve`, `build`, `check`, `shot`, `sheet`, `api`, `schema`.
+  [plots](guide/plots.md), [decks](guide/decks.md), [shapes](guide/shapes.md),
+  [timing](guide/timing.md), [presenting](guide/presenting.md), [exporting](guide/exporting.md),
+  [apps](guide/apps.md), [extending](guide/custom.md), [checking](guide/checking.md).
+- [Command line](cli.md): `serve`, `build`, `check`, `shot`, `sheet`, `pdf`, `video`, `pptx`,
+  `api`, `schema`.
 - Reference, generated from the code: [API](reference/api.md), [elements](reference/elements.md),
   and the [wire contract](contract.md) between Python and the browser.
 - [Performance](performance.md) and [limits](limits.md).
 - [For AI agents](agents.md) that write stagekit scripts, and [llms.txt](llms.txt).
 
-The scripts in `examples/` of the repository are complete talks and apps:
+The scripts in `examples/` of the repository are complete talks and apps;
+`examples/06_presenting.py` uses shapes, timed steps, effects and planned times.
 `python examples/build_all.py` builds all of them with a contact sheet each.
