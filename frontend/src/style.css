@@ -145,7 +145,7 @@ body {
 }
 /* Elements without a size of their own (a viewer, a plot, a custom box, a nested layout) fill the
    cross axis whatever the container's align: centred, they would collapse to nothing. */
-.sk-layout > .sk-el:is([data-sk-type="viewer"], [data-sk-type="plot"], [data-sk-type="custom"], [data-sk-type="row"], [data-sk-type="column"], [data-sk-type="grid"], [data-sk-type="stack"]) {
+.sk-layout > .sk-el:is([data-sk-type="viewer"], [data-sk-type="plot"], [data-sk-type="custom"], [data-sk-type="shape"], [data-sk-type="row"], [data-sk-type="column"], [data-sk-type="grid"], [data-sk-type="stack"]) {
   align-self: stretch;
   justify-self: stretch;
 }
@@ -657,68 +657,6 @@ body {
   color: var(--sk-muted);
 }
 
-/* -- notes window (?notes=1) ------------------------------------------------------------------ */
-
-.sk-notes {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 32px;
-  background: var(--sk-bg);
-  color: var(--sk-fg);
-  font-family: var(--sk-font-body);
-  font-size: 22px;
-  line-height: 1.45;
-}
-.sk-notes-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  color: var(--sk-muted);
-  font-size: 16px;
-}
-.sk-notes-clock {
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-}
-.sk-notes-timer {
-  padding: 0;
-  font: inherit;
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
-  color: var(--sk-fg);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.sk-notes-title {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.2;
-}
-.sk-notes-body {
-  flex: 1 1 auto;
-}
-.sk-notes-body p {
-  margin: 0 0 0.6em;
-}
-.sk-notes-empty {
-  color: var(--sk-muted);
-}
-.sk-notes-next {
-  padding-top: 12px;
-  border-top: 1px solid var(--sk-border);
-  color: var(--sk-muted);
-}
-.sk-notes-label {
-  font-weight: 600;
-}
-
 /* -- print (?print=1) ------------------------------------------------------------------------- */
 
 html.sk-print-mode,
@@ -763,4 +701,331 @@ html.sk-print-mode #stagekit-app {
   .sk-print-page > .sk-canvas {
     transform: none !important;
   }
+}
+
+/* presenter tools */
+/* Laser pointer, pen and blank screen of the deck window, the presenter view (?notes=1) and its
+   pictures (?picture=1), docs/contract.md section 10. Colours and fonts are theme tokens; the blank
+   screens are literal black and white. The old notes-window rules above are not used any more. */
+
+/* the ink layer: pen strokes and laser dots in canvas coordinates (deck canvas, presenter picture) */
+.sk-ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sk-ink-pen {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.sk-ink-strokes {
+  fill: none;
+  stroke: var(--sk-pen-color, var(--sk-accent));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-ink-dot {
+  fill: var(--sk-pointer-color, var(--sk-accent));
+}
+html.sk-tool-laser .sk-canvas,
+html.sk-tool-laser .sk-canvas * {
+  cursor: none !important;
+}
+.sk-blank {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.sk-blank-black {
+  background: #000000;
+}
+.sk-blank-white {
+  background: #ffffff;
+}
+
+/* the presenter view */
+.sk-presenter {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px 20px;
+  padding: 12px 20px;
+  background: var(--sk-surface);
+  color: var(--sk-fg);
+  font-family: var(--sk-font-body);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.sk-presenter-head,
+.sk-presenter-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.sk-presenter-spacer {
+  flex: 1 1 auto;
+}
+.sk-presenter-count {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sk-presenter-elapsed {
+  font-size: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sk-presenter-elapsed.sk-paused {
+  color: var(--sk-muted);
+}
+.sk-presenter-clock {
+  font-size: 20px;
+  color: var(--sk-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sk-presenter-badge {
+  padding: 1px 8px;
+  font-size: 14px;
+  color: var(--sk-accent);
+  border: 1px solid var(--sk-accent);
+  border-radius: var(--sk-radius);
+}
+.sk-presenter-button,
+.sk-rehearsal-actions button,
+.sk-rehearsal-save {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--sk-fg);
+  background: var(--sk-bg);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  text-decoration: none;
+  cursor: pointer;
+}
+.sk-presenter-button.sk-on {
+  color: var(--sk-accent);
+  border-color: var(--sk-accent);
+}
+.sk-presenter-button:disabled {
+  opacity: var(--sk-dim-opacity);
+  cursor: default;
+}
+.sk-presenter-tools {
+  display: flex;
+  gap: 6px;
+}
+.sk-presenter-pace {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sk-presenter-pace.sk-over {
+  color: var(--sk-accent);
+}
+.sk-presenter-slot {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sk-presenter-now {
+  grid-column: 1;
+  grid-row: 2;
+  align-items: flex-start;
+}
+.sk-presenter-side {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-presenter-next {
+  flex: 0 0 38%;
+}
+.sk-presenter-upcoming {
+  color: var(--sk-muted);
+}
+.sk-presenter-label {
+  font-weight: 600;
+}
+.sk-presenter-title {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.sk-presenter-notes {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.sk-presenter-notes p {
+  margin: 0 0 0.6em;
+}
+.sk-presenter-empty {
+  color: var(--sk-muted);
+}
+
+/* a picture: an iframe of the page in picture mode, fitted to its slot at the canvas's aspect ratio */
+.sk-picture {
+  position: relative;
+  flex: none;
+  width: min(100cqw, calc(100cqh * var(--sk-aspect)));
+  aspect-ratio: var(--sk-aspect);
+  overflow: hidden;
+  background: var(--sk-bg);
+  box-shadow: 0 0 0 1px var(--sk-border);
+}
+.sk-picture-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+.sk-picture-end .sk-picture-frame {
+  visibility: hidden;
+}
+.sk-picture-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sk-muted);
+}
+.sk-presenter-input {
+  position: absolute;
+  inset: 0;
+}
+.sk-presenter-tool-laser {
+  cursor: none;
+}
+.sk-presenter-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* the end of a rehearsal */
+.sk-rehearsal {
+  position: fixed;
+  inset: 5vh 10vw;
+  z-index: 10;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  color: var(--sk-fg);
+  background: var(--sk-bg);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--sk-fg) 25%, transparent);
+}
+.sk-rehearsal-title {
+  margin: 0;
+  font-size: 22px;
+}
+.sk-rehearsal-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sk-rehearsal-table th,
+.sk-rehearsal-table td {
+  padding: 2px 16px 2px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--sk-border);
+}
+.sk-rehearsal-table .sk-num {
+  white-space: pre;
+}
+.sk-rehearsal-json,
+.sk-rehearsal-python {
+  padding: 6px 8px;
+  font: 13px/1.4 var(--sk-font-mono);
+  color: var(--sk-fg);
+  background: var(--sk-surface);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius);
+  resize: vertical;
+}
+.sk-rehearsal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* shapes */
+/* A shape draws its outline centred on its box and may rotate: its wrapper does not clip (the
+   shape clips its own text to its box). Only the text's box takes part in the wrapper's scroll
+   size, so text that does not fit is reported as overflow and an outline or a rotation is not. */
+.sk-el[data-sk-type="shape"] {
+  overflow: visible;
+}
+.sk-shape {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.sk-shape-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sk-shape-svg path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-shape-text {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.sk-shape-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+/* timing and effects */
+/* the capture clock (?capture=1) looks like shot mode, but its transitions and animations run
+   (seeked to the capture clock through the Web Animations API) */
+.sk-stage.sk-capture {
+  cursor: none;
+  caret-color: transparent;
+}
+.sk-capture .sk-chrome {
+  display: none;
+}
+/* while an effect moves an element (fly, zoom, pulse) its ancestor wrappers do not clip it: it
+   comes from outside the canvas, not from the edge of its container (flow-root keeps the block
+   formatting context that overflow: hidden gave, so nothing is laid out again) */
+.sk-el.sk-unclip {
+  overflow: visible;
+  display: flow-root;
 }

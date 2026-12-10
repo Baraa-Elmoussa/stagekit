@@ -25,7 +25,33 @@ export const SERIES_KINDS = ["line", "scatter", "area", "band"] as const;
 export const PARAM_KINDS = ["slider", "toggle", "select", "time"] as const;
 export const SCENE_KINDS = ["mesh", "lines", "points", "arrows", "label", "bodies"] as const;
 
-export const ELEMENT_TYPES: readonly ElementType[] = ["text", "svg", "image", "video", "code", "equation", "table", "viewer", "plot", "row", "column", "grid", "stack", "controls", "connector", "custom"];
+/** Shapes (docs/contract.md section 6). Box kinds fill their box; canvas kinds take no layout space. */
+export const SHAPE_KINDS = ["rect", "ellipse", "brace", "line", "arrow", "polygon", "callout", "highlight"] as const;
+export const BOX_SHAPE_KINDS = ["rect", "ellipse", "brace"] as const;
+export const CANVAS_SHAPE_KINDS = ["line", "arrow", "polygon", "callout", "highlight"] as const;
+export const ARROW_HEADS = ["end", "start", "both", "none"] as const;
+export const BRACE_DIRECTIONS = ["down", "up", "left", "right"] as const;
+/** Shape kind -> props that apply to it (besides kind, visible, opacity); the others keep their defaults. */
+export const SHAPE_PROPS: Readonly<Record<string, readonly string[]>> = {"rect": ["at", "text", "size", "color", "fill", "stroke", "stroke_width", "dashed", "progress", "rotation", "radius"], "ellipse": ["at", "text", "size", "color", "fill", "stroke", "stroke_width", "dashed", "progress", "rotation"], "brace": ["at", "text", "size", "color", "stroke", "stroke_width", "dashed", "progress", "rotation", "direction"], "line": ["points", "stroke", "stroke_width", "dashed", "progress", "rotation", "head"], "arrow": ["points", "stroke", "stroke_width", "dashed", "progress", "rotation", "head"], "polygon": ["points", "fill", "stroke", "stroke_width", "dashed", "progress", "rotation"], "callout": ["at", "target", "text", "size", "color", "fill", "stroke", "stroke_width", "dashed", "progress", "radius"], "highlight": ["around", "pad", "fill", "stroke", "stroke_width", "dashed", "progress", "radius"]};
+/** Text of a shape is inset by this times its font size on every side. */
+export const SHAPE_TEXT_INSET = 0.3;
+
+/** True for a node that takes no layout space and is placed over the whole canvas (a canvas shape). */
+export function isCanvasNode(node: { type: string; props: unknown }): boolean {
+  const kind = (node.props as { kind?: unknown } | null)?.kind;
+  return node.type === "shape" && (CANVAS_SHAPE_KINDS as readonly unknown[]).includes(kind);
+}
+
+/** Timing and effects (docs/contract.md section 5). */
+export const TRIGGERS = ["click", "with", "after"] as const;
+export const EFFECT_KINDS = ["enter", "exit", "emphasis"] as const;
+export const ENTER_EFFECTS = ["fade", "fly", "zoom", "wipe"] as const;
+export const EMPHASIS_EFFECTS = ["pulse", "flash"] as const;
+export const SIDES = ["left", "right", "top", "bottom"] as const;
+/** Peak scale of the pulse emphasis. */
+export const PULSE_SCALE = 1.1;
+
+export const ELEMENT_TYPES: readonly ElementType[] = ["text", "svg", "image", "video", "code", "equation", "table", "viewer", "plot", "row", "column", "grid", "stack", "controls", "connector", "custom", "shape"];
 export const CONTAINER_TYPES: readonly ElementType[] = ["row", "column", "grid", "stack"];
 
 /** Element type -> settable prop -> how a step tweens it. */
@@ -46,26 +72,28 @@ export const SETTABLE: Record<ElementType, Readonly<Record<string, TweenKind>>> 
   controls: {"visible": "switch", "opacity": "number", "at": "numbers"},
   connector: {"color": "color", "visible": "switch", "opacity": "number", "at": "numbers"},
   custom: {"visible": "switch", "opacity": "number", "at": "numbers"},
+  shape: {"points": "numbers", "text": "switch", "size": "number", "color": "color", "fill": "color", "stroke": "color", "stroke_width": "number", "dashed": "switch", "rotation": "number", "progress": "number", "radius": "number", "head": "switch", "pad": "number", "visible": "switch", "opacity": "number", "at": "numbers"},
 };
 
 /** Element type -> props that accept a dynamic value. */
 export const DYNAMIC_PROPS: Record<ElementType, readonly string[]> = {
-  text: ["text", "visible", "opacity"],
-  svg: ["svg", "visible", "opacity"],
-  image: ["visible", "opacity"],
-  video: ["visible", "opacity"],
-  code: ["code", "visible", "opacity"],
-  equation: ["visible", "opacity"],
-  table: ["visible", "opacity"],
-  viewer: ["visible", "opacity"],
-  plot: ["visible", "opacity"],
-  row: ["visible", "opacity"],
-  column: ["visible", "opacity"],
-  grid: ["visible", "opacity"],
-  stack: ["visible", "opacity"],
-  controls: ["visible", "opacity"],
-  connector: ["visible", "opacity"],
-  custom: ["visible", "opacity"],
+  text: ["text", "visible", "opacity", "at"],
+  svg: ["svg", "visible", "opacity", "at"],
+  image: ["visible", "opacity", "at"],
+  video: ["visible", "opacity", "at"],
+  code: ["code", "visible", "opacity", "at"],
+  equation: ["visible", "opacity", "at"],
+  table: ["visible", "opacity", "at"],
+  viewer: ["visible", "opacity", "at"],
+  plot: ["visible", "opacity", "at"],
+  row: ["visible", "opacity", "at"],
+  column: ["visible", "opacity", "at"],
+  grid: ["visible", "opacity", "at"],
+  stack: ["visible", "opacity", "at"],
+  controls: ["visible", "opacity", "at"],
+  connector: ["visible", "opacity", "at"],
+  custom: ["visible", "opacity", "at"],
+  shape: ["points", "text", "fill", "stroke", "stroke_width", "rotation", "progress", "visible", "opacity", "at"],
 };
 
 /** Element type -> prop -> default (props without a default are required). */
@@ -86,6 +114,7 @@ export const PROP_DEFAULTS: Record<ElementType, Readonly<Record<string, unknown>
   controls: {"direction": "column", "visible": true, "opacity": 1.0, "at": null},
   connector: {"label": null, "color": null, "width": null, "dashed": false, "arrow": "end", "visible": true, "opacity": 1.0, "at": null},
   custom: {"data": {}, "params": [], "visible": true, "opacity": 1.0, "at": null},
+  shape: {"points": null, "text": "", "size": null, "color": null, "fill": null, "stroke": null, "stroke_width": null, "dashed": false, "rotation": 0.0, "progress": 1.0, "radius": 0.0, "head": "none", "direction": "down", "target": null, "around": null, "pad": 8.0, "visible": true, "opacity": 1.0, "at": null},
 };
 
 /** Named views: [azimuth, elevation] in degrees. */
@@ -95,4 +124,4 @@ export const VIEWS: Readonly<Record<string, [number, number]>> = {"iso": [-45.0,
 export const COLORMAPS: Readonly<Record<string, readonly string[]>> = {"sequential": ["#440154", "#472d7b", "#3b528b", "#2c728e", "#21918c", "#28ae80", "#5ec962", "#addc30", "#fde725"], "diverging": ["#3b4cc0", "#6282ea", "#8db0fe", "#b8d0f9", "#dddddd", "#f5c4ad", "#f49a7b", "#de604d", "#b40426"]};
 
 /** Theme token -> kind (color, font, length = px, number = unitless, duration = s). */
-export const THEME_TOKENS: Readonly<Record<string, string>> = {"font-body": "font", "font-mono": "font", "font-size": "length", "title-size": "length", "code-size": "length", "line-height": "number", "fg": "color", "bg": "color", "muted": "color", "accent": "color", "cursor": "color", "surface": "color", "border": "color", "dim-opacity": "number", "padding": "length", "gap": "length", "radius": "length", "line-width": "length", "transition-duration": "duration", "morph-duration": "duration", "viewer-bg": "color", "viewer-face": "color", "viewer-edge": "color", "viewer-hidden-edge": "color", "viewer-edge-width": "length", "series-1": "color", "series-2": "color", "series-3": "color", "series-4": "color", "series-5": "color", "series-6": "color"};
+export const THEME_TOKENS: Readonly<Record<string, string>> = {"font-body": "font", "font-mono": "font", "font-size": "length", "title-size": "length", "code-size": "length", "line-height": "number", "fg": "color", "bg": "color", "muted": "color", "accent": "color", "cursor": "color", "surface": "color", "border": "color", "dim-opacity": "number", "padding": "length", "gap": "length", "radius": "length", "line-width": "length", "transition-duration": "duration", "morph-duration": "duration", "viewer-bg": "color", "viewer-face": "color", "viewer-edge": "color", "viewer-hidden-edge": "color", "viewer-edge-width": "length", "series-1": "color", "series-2": "color", "series-3": "color", "series-4": "color", "series-5": "color", "series-6": "color", "pointer-color": "color", "pointer-size": "length", "pen-color": "color", "pen-width": "length"};

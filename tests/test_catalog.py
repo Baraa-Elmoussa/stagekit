@@ -14,9 +14,40 @@ from stagekit.validate import document_schema
 
 
 def test_api_covers_all():
+    from stagekit.catalog import MODULE_NAMES
+
     entries = api()
-    assert [e["name"] for e in entries] == list(stagekit.__all__)
-    assert len(api_lines()) == len(stagekit.__all__)
+    extra = [f"{module}.{name}" for module, names in MODULE_NAMES.items() for name in names]
+    assert [e["name"] for e in entries] == [*stagekit.__all__, *extra]
+    assert len(api_lines()) == len(stagekit.__all__) + len(extra)
+
+
+def test_api_lists_the_scene_object_and_stop_helpers():
+    """The helpers the docs name (Viewer: stagekit.scene.mesh_object ...; the CHANGELOG: slide_stops ...) are listed."""
+    lines = api_lines()
+    for name in ("mesh_object", "lines_object", "points_object", "arrows_object", "label_object", "bodies_object"):
+        assert any(line.startswith(f"stagekit.scene.{name}(") for line in lines), name
+        assert api_entry(name)["module"] == "stagekit.scene.objects"
+        assert api_entry(f"stagekit.scene.{name}")["name"] == f"stagekit.scene.{name}"
+    for name in ("slide_stops", "last_stop", "stop_steps", "stop_schedule", "hidden_elements"):
+        assert any(line.startswith(f"stagekit.document.{name}(") for line in lines), name
+        assert api_entry(name)["summary"]
+
+
+def test_api_texts_of_shapes_effects_connectors_and_decks():
+    for name in ("Shape", "Box", "Arrow", "Highlight"):
+        assert any(m["name"] == "set" for m in api_entry(name)["methods"]), name  # an override documented by its base
+    shape = {p["name"]: p for p in api_entry("Shape")["parameters"]}
+    assert shape["fill"]["description"] != shape["stroke"]["description"]
+    assert "fill" in shape["fill"]["description"].lower() and "outline" in shape["stroke"]["description"].lower()
+    # the signature says head=None (the kind's default): the table says the same
+    assert "head=None" in api_entry("Shape")["signature"] and shape["head"]["default"] is None
+    bake = next(p for p in api_entry("Deck")["parameters"] if p["name"] == "bake")
+    assert all(word in bake["description"] for word in ("pdf", "video", "pptx"))
+    connector = {m["name"]: m["summary"] for m in api_entry("Connector")["methods"]}
+    assert all("takes no effects" in connector[m] for m in ("enter", "exit", "emphasize"))
+    target = next(p for p in api_entry("Effect")["parameters"] if p["name"] == "target")
+    assert "not a Connector" in target["description"]
 
 
 @pytest.mark.parametrize("name", stagekit.__all__)

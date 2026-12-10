@@ -1,10 +1,12 @@
-"""Command line (WP6): ``python -m stagekit serve | build | check | shot | sheet | api | schema``.
+"""Command line (WP6, WP14): ``python -m stagekit serve | build | check | shot | sheet | pdf | video | pptx |
+api | schema``.
 
 - ``serve deck.py`` live server with hot reload;
 - ``build deck.py -o out.html [--bake rise=31] [--folder]`` static page;
 - ``check deck.py`` JSON list of problems (schema, dangling names, overflow, console errors,
   payload size, frame time); exit code 1 when one is an error;
 - ``shot deck.py --slide 3 --step 1 -o s.png``; ``sheet deck.py -o sheet.png``;
+- ``pdf deck.py -o talk.pdf``, ``video deck.py -o talk.mp4``, ``pptx deck.py -o talk.pptx`` exports;
 - ``api [Name] [--json]`` the public API; ``schema`` the document JSON Schema.
 
 How the deck is found in a script: see :mod:`stagekit.server.script` (and ``docs/cli.md``).
@@ -39,16 +41,29 @@ _EXAMPLES = {
     "check": "example:\n  python -m stagekit check talk.py > problems.json || echo 'talk.py has errors'",
     "shot": "examples:\n  python -m stagekit shot talk.py --slide 3 --step 1 -o s3.png\n"
     "  python -m stagekit shot arch.py --param rise=2.0 -o highest.png\n"
-    "  python -m stagekit shot talk.html --all -o shots/",
+    "  python -m stagekit shot talk.html --all -o shots/\n"
+    "  python -m stagekit shot talk.py --slide 3 --step 1 --presenter -o presenter.png",
     "sheet": "example:\n  python -m stagekit sheet talk.py -o sheet.png --columns 5",
+    "pdf": "examples:\n  python -m stagekit pdf talk.py -o talk.pdf\n"
+    "  python -m stagekit pdf talk.py -o handout.pdf --steps last\n"
+    "  python -m stagekit pdf arch.py --param rise=2.0 -o highest.pdf",
+    "video": "examples:\n  python -m stagekit video talk.py -o talk.mp4\n"
+    "  python -m stagekit video talk.py -o slide3.webm --slide 3 --hold 2\n"
+    "  python -m stagekit video talk.py -o part.mp4 --from 2 --to 4.1 --fps 60 --scale 2\n"
+    "  python -m stagekit video mechanism.py -o mechanism.gif --seconds 4 --scale 0.5\n"
+    "  python -m stagekit video talk.py --frames frames/       # PNGs, no ffmpeg needed",
+    "pptx": "examples:\n  python -m stagekit pptx talk.py -o talk.pptx\n"
+    "  python -m stagekit pptx talk.py -o handout.pptx --steps last --scale 1",
     "api": "examples:\n  python -m stagekit api\n  python -m stagekit api Viewer\n  python -m stagekit api --json",
     "schema": "example:\n  python -m stagekit schema -o document.schema.json",
 }
 
 SOURCES = (
     "a deck script .py, a document .json, a static page .html, a folder export, "
-    "or an http(s):// URL (shot, sheet and check)"
+    "or an http(s):// URL (shot, sheet, check and the exports)"
 )
+
+POSITION = "a slide (3 or its name) or a slide and position (3.1: slide 3 after its first stop)"
 
 
 class _Formatter(argparse.RawDescriptionHelpFormatter):
@@ -211,24 +226,91 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-frame-ms", type=float, help="warn above this median redraw time (default 16.7)")
     p.add_argument("--max-ready-ms", type=float, help="warn above this time to ready (default 3000)")
 
-    p = command("shot", "screenshot one slide and step (or every one with --all); the report JSON goes to stdout")
+    p = command("shot", "screenshot one slide and position (or every one with --all); the report JSON goes to stdout")
     _add_source(p, SOURCES)
     p.add_argument("--slide", default="1", help="1-based slide index or slide name (default 1)")
-    p.add_argument("--step", type=int, default=0, help="steps applied (default 0)")
-    p.add_argument("--all", action="store_true", help="every slide and step; -o is then a folder")
+    p.add_argument(
+        "--step", type=int, default=0, help="the position: stops completed, 0..N (default 0, before the first click)"
+    )
+    p.add_argument("--all", action="store_true", help="every slide and position; -o is then a folder")
+    p.add_argument(
+        "--presenter",
+        action="store_true",
+        help="picture the presenter view (?notes=1) at that position: both pictures, the notes, the counters",
+    )
     p.add_argument("-o", "--output", metavar="PATH", help="PNG file (or folder with --all)")
     p.add_argument("--scale", type=float, default=1.0, help="device pixels per logical px (default 1)")
     p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for the slide (default 30)")
     _add_bake(p)
     _add_params(p)
 
-    p = command("sheet", "contact sheet: one PNG with every slide and step, labelled")
+    p = command("sheet", "contact sheet: one PNG with every slide and position, labelled")
     _add_source(p, SOURCES)
     p.add_argument("-o", "--output", metavar="PATH", help="PNG file (default <stem>-sheet.png)")
     p.add_argument("--columns", type=int, default=4, help="thumbnails per row (default 4)")
     p.add_argument("--width", type=int, default=400, help="thumbnail width in px (default 400)")
     p.add_argument("--scale", type=float, default=1.0, help="device pixels per px (default 1)")
     p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for each slide (default 30)")
+    _add_bake(p)
+    _add_params(p)
+
+    p = command("pdf", "print a deck to PDF: a page per position (or per slide), page size = canvas, text kept as text")
+    _add_source(p, SOURCES)
+    p.add_argument("-o", "--output", metavar="PATH", help="the .pdf (default <stem>.pdf)")
+    p.add_argument(
+        "--steps",
+        choices=["all", "last"],
+        default="all",
+        help="all: a page per position, stops completed (default); last: a page per slide, at its last position",
+    )
+    p.add_argument(
+        "--scale", type=float, default=1.0, help="device pixels per px of what is drawn in pixels: viewers (default 1)"
+    )
+    p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for the pages (default 30)")
+    _add_bake(p)
+    _add_params(p)
+
+    p = command(
+        "video",
+        "record the deck played on the capture clock: .mp4, .webm or .gif through ffmpeg, or PNG frames with --frames",
+    )
+    _add_source(p, SOURCES)
+    p.add_argument(
+        "-o", "--output", metavar="PATH", help="the .mp4, .webm or .gif (default <stem>.mp4 without --frames)"
+    )
+    p.add_argument("--slide", metavar="SLIDE", help="only this slide (1-based index or name), every position of it")
+    p.add_argument("--from", dest="start", metavar="POS", help=f"first position recorded: {POSITION} (default 1.0)")
+    p.add_argument("--to", dest="end", metavar="POS", help=f"last position recorded: {POSITION} (default the end)")
+    p.add_argument("--fps", type=float, default=30.0, help="frames per second (default 30)")
+    p.add_argument("--scale", type=float, default=1.0, help="device pixels per logical px (default 1)")
+    p.add_argument("--hold", type=float, default=1.0, help="seconds held at each position once played (default 1)")
+    p.add_argument(
+        "--seconds",
+        type=float,
+        metavar="N",
+        help="for a slide that plays a Time param: record at least N seconds at each position, and start the Time "
+        "params each slide entered uses (as their play buttons would)",
+    )
+    p.add_argument("--frames", metavar="DIR", help="write the frames as DIR/frame-000001.png ... (needs no ffmpeg)")
+    p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for the page (default 30)")
+    _add_bake(p)
+    _add_params(p)
+
+    p = command(
+        "pptx",
+        "PowerPoint file: a full-bleed picture per position (or per slide), notes as speaker notes, the title as alt "
+        'text; needs python-pptx (python -m pip install "stagekit[pptx]")',
+    )
+    _add_source(p, SOURCES)
+    p.add_argument("-o", "--output", metavar="PATH", help="the .pptx (default <stem>.pptx)")
+    p.add_argument(
+        "--steps",
+        choices=["all", "last"],
+        default="all",
+        help="all: a picture per position, stops completed (default); last: one per slide, at its last position",
+    )
+    p.add_argument("--scale", type=float, default=2.0, help="device pixels per logical px of the pictures (default 2)")
+    p.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for each position (default 30)")
     _add_bake(p)
     _add_params(p)
 
@@ -317,6 +399,11 @@ def _shot_source(source: str, object: str | None, params: list[str] | None = Non
     return path
 
 
+def counted(n: int, word: str) -> str:
+    """``n`` and ``word``, plural unless ``n`` is 1: ``counted(1, "page")`` is ``'1 page'``."""
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
 def _stem(source: str) -> str:
     if source.startswith(("http://", "https://")):
         return "page"
@@ -388,6 +475,8 @@ def _shot(args: argparse.Namespace) -> int:
 
     bake = parse_bake(args.bake)
     source = _shot_source(args.source, args.object, args.param)
+    if args.all and args.presenter:
+        raise _Fail("--presenter pictures one position: give --slide and --step, not --all")
     if args.all:
         folder = Path(args.output or f"{_stem(args.source)}-shots")
         results = shots(source, folder, args.scale, bake=bake, timeout=args.timeout)
@@ -397,13 +486,19 @@ def _shot(args: argparse.Namespace) -> int:
         print(json.dumps(out, indent=2))
         return 0
     slide: int | str = int(args.slide) if args.slide.isdigit() else args.slide
-    output = Path(args.output or f"{_stem(args.source)}-{args.slide}-{args.step}.png")
+    suffix = "-presenter" if args.presenter else ""
+    output = Path(args.output or f"{_stem(args.source)}-{args.slide}-{args.step}{suffix}.png")
     try:
-        result = shot(source, slide, args.step, output, args.scale, bake=bake, timeout=args.timeout)
+        result = shot(
+            source, slide, args.step, output, args.scale, bake=bake, timeout=args.timeout, presenter=args.presenter
+        )
     except ValueError as error:
         raise _Fail(str(error)) from None
-    counts = f"{len(result.get('overflow', []))} overflow, {len(result.get('errors', []))} errors"
-    print(f"stagekit: wrote {output} ({size_text(output.stat().st_size)}); report: {counts}", file=sys.stderr)
+    if args.presenter:
+        counts = "presenter view, " + ", ".join(result.get("counters", []))
+    else:
+        counts = f"report: {len(result.get('overflow', []))} overflow, {len(result.get('errors', []))} errors"
+    print(f"stagekit: wrote {output} ({size_text(output.stat().st_size)}); {counts}", file=sys.stderr)
     print(json.dumps(result, indent=2))
     return 0
 
@@ -417,6 +512,74 @@ def _sheet(args: argparse.Namespace) -> int:
     output = Path(args.output or f"{_stem(args.source)}-sheet.png")
     sheet(source, output, columns=args.columns, width=args.width, scale=args.scale, bake=bake, timeout=args.timeout)
     print(f"stagekit: wrote {output} ({size_text(output.stat().st_size)})", file=sys.stderr)
+    return 0
+
+
+def _pdf(args: argparse.Namespace) -> int:
+    from .export.html import size_text
+    from .export.pdf import page_count
+    from .export.pdf import pdf
+
+    bake = parse_bake(args.bake)
+    source = _shot_source(args.source, args.object, args.param)
+    output = Path(args.output or f"{_stem(args.source)}.pdf")
+    try:
+        pdf(source, output, args.steps, args.scale, bake=bake, timeout=args.timeout)
+    except ValueError as error:
+        raise _Fail(str(error)) from None
+    pages = page_count(output.read_bytes())
+    print(f"stagekit: wrote {output} ({size_text(output.stat().st_size)}, {counted(pages, 'page')})", file=sys.stderr)
+    return 0
+
+
+def _video(args: argparse.Namespace) -> int:
+    from .export.html import size_text
+    from .export.video import record
+
+    bake = parse_bake(args.bake)
+    output = args.output or (None if args.frames else f"{_stem(args.source)}.mp4")
+    source = _shot_source(args.source, args.object, args.param)
+    try:
+        out, count = record(
+            source,
+            output,
+            slide=int(args.slide) if args.slide and args.slide.isdigit() else args.slide,
+            start=args.start,
+            end=args.end,
+            fps=args.fps,
+            scale=args.scale,
+            hold=args.hold,
+            seconds=args.seconds,
+            frames=args.frames,
+            bake=bake,
+            timeout=args.timeout,
+        )
+    except (ValueError, FileNotFoundError) as error:
+        raise _Fail(str(error)) from None
+    length = f"{counted(count, 'frame')}, {count / args.fps:.1f} s at {args.fps:g} fps"
+    if args.frames:
+        print(f"stagekit: wrote {args.frames}/frame-*.png ({length})", file=sys.stderr)
+    if output:
+        print(f"stagekit: wrote {output} ({size_text(Path(output).stat().st_size)}, {length})", file=sys.stderr)
+    return 0
+
+
+def _pptx(args: argparse.Namespace) -> int:
+    import zipfile
+
+    from .export.html import size_text
+    from .export.pptx import pptx
+
+    bake = parse_bake(args.bake)
+    source = _shot_source(args.source, args.object, args.param)
+    output = Path(args.output or f"{_stem(args.source)}.pptx")
+    try:
+        pptx(source, output, args.steps, args.scale, bake=bake, timeout=args.timeout)
+    except (ValueError, ImportError) as error:
+        raise _Fail(str(error)) from None
+    with zipfile.ZipFile(output) as archive:
+        slides = sum(1 for n in archive.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
+    print(f"stagekit: wrote {output} ({size_text(output.stat().st_size)}, {counted(slides, 'slide')})", file=sys.stderr)
     return 0
 
 
@@ -458,6 +621,9 @@ _COMMANDS = {
     "check": _check,
     "shot": _shot,
     "sheet": _sheet,
+    "pdf": _pdf,
+    "video": _video,
+    "pptx": _pptx,
     "api": _api,
     "schema": _schema,
 }

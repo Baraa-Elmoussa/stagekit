@@ -1,0 +1,340 @@
+{
+ "stagekit": 1,
+ "title": "timing",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9",
+   "pointer-color": "#e0241b",
+   "pointer-size": 16,
+   "pen-color": "#e0241b",
+   "pen-width": 4
+  }
+ },
+ "params": {
+  "t": {
+   "kind": "time",
+   "label": "t",
+   "value": 0,
+   "frames": 10,
+   "fps": 10.0,
+   "loop": false
+  }
+ },
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Chains",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "row-1",
+      "props": {
+       "gap": null,
+       "weights": null,
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "text",
+        "name": "a",
+        "props": {
+         "text": "a",
+         "format": "markdown",
+         "size": null,
+         "align": "left",
+         "color": null,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "text",
+        "name": "b",
+        "props": {
+         "text": "b",
+         "format": "markdown",
+         "size": null,
+         "align": "left",
+         "color": null,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "text",
+        "name": "c",
+        "props": {
+         "text": "c",
+         "format": "markdown",
+         "size": null,
+         "align": "left",
+         "color": null,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "text",
+        "name": "e",
+        "props": {
+         "text": "e",
+         "format": "markdown",
+         "size": null,
+         "align": "left",
+         "color": null,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "controls",
+      "name": "controls-1",
+      "props": {
+       "params": [
+        "t"
+       ],
+       "direction": "column",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "a.opacity": 0.5
+     },
+     "duration": 0.5,
+     "ease": "inOut",
+     "trigger": "after"
+    },
+    {
+     "set": {
+      "b.opacity": 0.5
+     },
+     "duration": 0.5,
+     "ease": "inOut",
+     "trigger": "with",
+     "delay": 0.25
+    },
+    {
+     "set": {
+      "c.opacity": 0.5
+     },
+     "duration": 1.0,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "t": 9
+     },
+     "duration": 1.0,
+     "ease": "inOut",
+     "trigger": "with"
+    },
+    {
+     "set": {
+      "e.opacity": 0.5
+     },
+     "duration": 0.5,
+     "ease": "inOut",
+     "trigger": "after",
+     "delay": 0.5
+    },
+    {
+     "set": {
+      "a.opacity": 1.0
+     },
+     "duration": 0.6,
+     "ease": "inOut",
+     "delay": 1.0
+    },
+    {
+     "set": {
+      "b.opacity": 1.0,
+      "c.opacity": 1.0
+     },
+     "duration": 0.4,
+     "ease": "inOut",
+     "trigger": "after"
+    }
+   ],
+   "time": 45.0
+  },
+  {
+   "name": "slide-2",
+   "title": "Clicks only",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-2",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "x",
+      "props": {
+       "text": "x",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "x.opacity": 0.5
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "x.opacity": 0.25
+     },
+     "duration": 0.0,
+     "ease": "inOut"
+    }
+   ],
+   "time": 15.0
+  },
+  {
+   "name": "slide-3",
+   "title": "Stop 0 only",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-3",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "y",
+      "props": {
+       "text": "y",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "y.opacity": 0.5
+     },
+     "duration": 0.6,
+     "ease": "inOut",
+     "trigger": "with",
+     "delay": 0.5
+    },
+    {
+     "set": {
+      "y.opacity": 0.0
+     },
+     "duration": 0.6,
+     "ease": "inOut",
+     "trigger": "after"
+    }
+   ]
+  }
+ ]
+}

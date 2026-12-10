@@ -1,0 +1,598 @@
+{
+ "stagekit": 1,
+ "title": "shape",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9",
+   "pointer-color": "#e0241b",
+   "pointer-size": 16,
+   "pen-color": "#e0241b",
+   "pen-width": 4
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Box kinds",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "row",
+      "name": "row",
+      "props": {
+       "gap": null,
+       "weights": null,
+       "align": "stretch",
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": [
+       {
+        "type": "shape",
+        "name": "box",
+        "props": {
+         "kind": "rect",
+         "points": null,
+         "text": "**A** box",
+         "size": null,
+         "color": null,
+         "fill": "#f4f4f4",
+         "stroke": null,
+         "stroke_width": null,
+         "dashed": false,
+         "rotation": 0.0,
+         "progress": 1.0,
+         "radius": 12.0,
+         "head": "none",
+         "direction": "down",
+         "target": null,
+         "around": null,
+         "pad": 8.0,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "shape",
+        "name": "ellipse",
+        "props": {
+         "kind": "ellipse",
+         "points": null,
+         "text": "$x^2$",
+         "size": null,
+         "color": null,
+         "fill": null,
+         "stroke": "#0072b2",
+         "stroke_width": 3,
+         "dashed": false,
+         "rotation": 0.0,
+         "progress": 1.0,
+         "radius": 0.0,
+         "head": "none",
+         "direction": "down",
+         "target": null,
+         "around": null,
+         "pad": 8.0,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       },
+       {
+        "type": "shape",
+        "name": "brace",
+        "props": {
+         "kind": "brace",
+         "points": null,
+         "text": "$n$ blocks",
+         "size": null,
+         "color": null,
+         "fill": null,
+         "stroke": null,
+         "stroke_width": null,
+         "dashed": false,
+         "rotation": 0.0,
+         "progress": 1.0,
+         "radius": 0.0,
+         "head": "none",
+         "direction": "down",
+         "target": null,
+         "around": null,
+         "pad": 8.0,
+         "visible": true,
+         "opacity": 1.0,
+         "at": null
+        },
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "name": "caption",
+      "props": {
+       "text": "caption",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "pinned",
+      "props": {
+       "kind": "rect",
+       "points": null,
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": true,
+       "rotation": 15.0,
+       "progress": 0.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        1200.0,
+        640.0,
+        240.0,
+        160.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "side",
+      "props": {
+       "kind": "brace",
+       "points": null,
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "right",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        1100.0,
+        200.0,
+        60.0,
+        300.0
+       ]
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "pinned.progress": 1.0
+     },
+     "duration": 1.0,
+     "ease": "linear"
+    },
+    {
+     "set": {
+      "box.fill": "#0072b2",
+      "box.color": "#ffffff",
+      "box.radius": 40.0,
+      "box.text": "**B** box",
+      "pinned.at": [
+       1100.0,
+       600.0,
+       320.0,
+       200.0
+      ],
+      "pinned.rotation": -10.0
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "ellipse.stroke": null,
+      "ellipse.stroke_width": null,
+      "ellipse.dashed": true,
+      "ellipse.size": 48
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  },
+  {
+   "name": "slide-2",
+   "title": "Canvas kinds",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-2",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "target",
+      "props": {
+       "text": "target",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "line",
+      "props": {
+       "kind": "line",
+       "points": [
+        100.0,
+        700.0,
+        500.0,
+        700.0,
+        500.0,
+        820.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "arrow",
+      "props": {
+       "kind": "arrow",
+       "points": [
+        600.0,
+        700.0,
+        900.0,
+        820.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": "#d55e00",
+       "stroke_width": 4,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 0.0,
+       "radius": 0.0,
+       "head": "end",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "both",
+      "props": {
+       "kind": "arrow",
+       "points": [
+        950.0,
+        700.0,
+        1250.0,
+        700.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "both",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "tri",
+      "props": {
+       "kind": "polygon",
+       "points": [
+        1300.0,
+        600.0,
+        1500.0,
+        600.0,
+        1400.0,
+        800.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": "#0072b240",
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "callout",
+      "props": {
+       "kind": "callout",
+       "points": null,
+       "text": "a *note*",
+       "size": null,
+       "color": null,
+       "fill": "#ffffff",
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 8.0,
+       "head": "none",
+       "direction": "down",
+       "target": {
+        "element": "target",
+        "part": null,
+        "point": null,
+        "side": "auto"
+       },
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        1150.0,
+        120.0,
+        300.0,
+        100.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "to-point",
+      "props": {
+       "kind": "callout",
+       "points": null,
+       "text": "here",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": [
+        300.0,
+        300.0
+       ],
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        500.0,
+        150.0,
+        160.0,
+        80.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "frame",
+      "props": {
+       "kind": "highlight",
+       "points": null,
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": {
+        "element": "target",
+        "part": null,
+        "point": null,
+        "side": "auto"
+       },
+       "pad": 6.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {
+      "arrow.progress": 1.0,
+      "callout.progress": 0.0
+     },
+     "duration": 1.2,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "line.points": [
+       100.0,
+       650.0,
+       450.0,
+       750.0,
+       500.0,
+       820.0
+      ],
+      "line.rotation": 5.0,
+      "tri.fill": null,
+      "tri.stroke": "#009e73"
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    },
+    {
+     "set": {
+      "frame.pad": 16.0,
+      "frame.radius": 8.0,
+      "frame.stroke": "#d55e00",
+      "callout.at": [
+       1100.0,
+       300.0,
+       360.0,
+       120.0
+      ]
+     },
+     "duration": 0.6,
+     "ease": "inOut"
+    }
+   ]
+  }
+ ]
+}

@@ -10,6 +10,7 @@
 // viewer that asked; nothing runs when nothing changed.
 
 import { SRGBColorSpace, WebGLRenderer, type Camera, type Color, type Scene } from "three";
+import { clock } from "@/core/capture";
 
 export interface FrameClient {
   frame(now: number): void;
@@ -104,7 +105,7 @@ export class SharedRenderer {
   /** Ask for one frame for `client` (several requests in one frame collapse to one call). */
   request(client: FrameClient): void {
     this.pending.add(client);
-    if (!this.raf) this.raf = requestAnimationFrame(this.tick);
+    if (!this.raf) this.raf = clock.requestFrame(this.tick); // the page clock (the capture clock under ?capture=1)
   }
 
   cancel(client: FrameClient): void {

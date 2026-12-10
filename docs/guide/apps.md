@@ -98,7 +98,7 @@ message, and the last good picture stays.
 ## Hot reload
 
 While the server runs, it watches the script and the modules it imports from its own folder.
-Save a change and the script runs again; every open page reloads and keeps its slide, its step
+Save a change and the script runs again; every open page reloads and keeps its slide, its position
 and the parameter values you had set. If the new script fails, the error is shown and the last
 good version keeps being served. `--no-reload` (or `serve(reload=False)`) turns this off.
 

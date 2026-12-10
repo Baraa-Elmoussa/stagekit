@@ -40,6 +40,12 @@ def test_fixtures_are_up_to_date():
     frame, expected = make_fixtures.build_frame()
     assert (FIXTURES / "frames" / "update.bin").read_bytes() == frame
     assert json.loads((FIXTURES / "frames" / "update.json").read_text()) == expected
+    for path, text in (
+        (make_fixtures.TIMELINE_CASES, make_fixtures.text_of(make_fixtures.build_timeline_cases())),
+        # the rehearsal example is exactly what the presenter view writes (JSON.stringify(t, null, 1))
+        (make_fixtures.TIMINGS, make_fixtures.timings_text(make_fixtures.build_timings())),
+    ):
+        assert path.read_text() == text, f"{path.name}: run .venv/bin/python tests/make_fixtures.py"
 
 
 def test_fixture_matches_schema(fixture_document):

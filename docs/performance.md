@@ -39,19 +39,72 @@ do to keep a deck fast.
 
 ## Budgets
 
-The design sets three targets. The integration engineer measured them in headless Chrome started
-with `--headless=new --use-angle=metal --enable-gpu-rasterization --ignore-gpu-blocklist`
-(WebGL through ANGLE on Metal), on an Apple M4 Pro, with a 1600x900 canvas:
+The design sets three targets. They were measured in headless Chrome started with
+`--headless=new --use-angle=metal --enable-gpu-rasterization --ignore-gpu-blocklist` (WebGL through
+ANGLE on Metal; the WebGL renderer string reads "ANGLE Metal Renderer: Apple M4 Pro"), on an Apple
+M4 Pro, with a 1600x900 canvas and viewport: first for 0.1.0 (the "0.1.0 as recorded" column, as
+the integration engineer of 0.1 wrote them down; the method was not recorded in detail), then
+again for 0.2.0 on 2026-12-10 with Chrome 159 (the two right columns). The 0.2.0 measurements ran
+the same harness on the 0.2.0 runtime and on the 0.1.0 runtime (the committed build, pointed at
+with `STAGEKIT_RUNTIME`), so those two columns compare the runtimes; the recorded 0.1.0 numbers
+used another harness, and a difference between them and the right columns says little.
 
-| target | measured |
+| target | 0.1.0 as recorded | 0.1.0 runtime, 0.2.0 harness | 0.2.0 |
+|---|---|---|---|
+| 60 fps while scrubbing a pose track of 200 bodies | 200 rigid bodies with hidden edges, scrubbed every frame for 4 s: 60.0 fps; frame interval 16.7 ms (p95 16.7, max 16.8); main-thread work 1.9 ms per frame (p95 5.8); a forced redraw with GPU sync 2.5 ms. Under SwiftShader: 13 fps | 60.0 to 60.1 fps; frame interval median 16.7 ms (p95 16.7 to 16.8, max 16.8); main-thread work per frame, mean of three runs 3.9, 3.8, 6.5 ms (p95 5.0, 4.3, 9.2); forced redraw with GPU sync 3.2 ms. Under SwiftShader: 9.6 fps | 60.0 to 60.2 fps; frame interval median 16.7 ms (p95 16.7 to 16.8, max 16.8); main-thread work per frame, mean of three runs 4.2, 4.4, 4.8 ms (p95 5.0, 5.4, 9.0); forced redraw with GPU sync 3.2 to 3.4 ms. Under SwiftShader: 9.6 fps |
+| a static 10-slide deck opens from disk in under 2 s | `examples/04_deck.py` from disk to ready: 95 to 223 ms | every one of the 25 positions of `examples/04_deck.py`, navigation start to ready: 106 to 165 ms (median 118) | 106 to 168 ms (median 123) |
+| under 100 ms from moving a slider to new pixels, in live mode, for a light function | `examples/05_live_app.py`, a slider dragged for 3.3 s: 188 params messages, 24 computations in Python; slider to pixels median 14.5 ms overall, and 81 ms (max 98) for freshly computed values | the same app, its `lift` slider dragged there and back for 3.3 s (198 pointer moves, 113 params messages, about 49 answered: the server drops stale ones), three runs: pointer move to the second frame after the answer, median 100 ms, max 149 to 151 ms; answers that were computed (round trip over 10 ms, about 42 per run) median 100 to 117 ms | the same, three runs: median 100 to 101 ms, max 134 to 151 ms; computed answers median 101 to 117 ms |
+
+How the 0.2.0 columns were measured (scripts kept with the integration notes, not in the package):
+
+- **200 bodies**: 200 cubes on a 20 x 10 grid, each rocking about its toe on a screw pose track of
+  120 samples (`[120, 200, 4, 4]`), `hidden_edges=True`, the viewer filling the slide above a
+  `Controls`; the Time param (30 fps, `loop`) is played with its button, so the poses change every
+  frame. Over 4 s: frame times are the timestamps of a `requestAnimationFrame` loop in the page;
+  main-thread work per frame is the summed duration of the renderer main thread's top-level tasks
+  (`RunTask` in a DevTools trace, category `toplevel`) between two frames. The forced redraw is
+  the shot report's `frame_ms` (the median of 20 redraws with a GPU sync). Main-thread work varies
+  by about a factor of two between runs on both runtimes; the frame rate does not.
+- **From disk to ready**: the page opened from `file://` in shot mode at each position; the time
+  from navigation start to the moment `window.__stagekit_ready` is set (the page's single file of
+  1.7 MB is read and parsed in that time).
+- **Live**: `python -m stagekit serve 05_live_app.py --no-reload`, the page instrumented to record
+  each pointer move, each params message sent, each update received and the second animation frame
+  after it (the first drawn with the new values). The slider moves in steps of 0.1 m, so a message
+  is sent only when the value changes. The example's function takes 60 to 84 ms per call on this
+  machine (median 69 ms, timed in Python), which is most of the time: it is not a light function,
+  and computed answers do not meet the 100 ms budget on either runtime. The page itself adds
+  about two frames.
+
+Measured for 0.2.0 only, with the same setup:
+
+| quantity | 0.2.0 |
 |---|---|
-| 60 frames per second while scrubbing a pose track of 200 bodies | 200 rigid bodies with hidden edges, scrubbed every frame for 4 s: 60.0 fps; frame interval 16.7 ms (p95 16.7, max 16.8); main-thread work 1.9 ms per frame (p95 5.8); a forced redraw with GPU sync 2.5 ms. Under SwiftShader software rendering (what `check` uses): only 13 fps |
-| a static 10-slide deck opens from disk in under 2 s | `examples/04_deck.py` from disk to ready: 95 to 223 ms |
-| under 100 ms from moving a slider to new pixels, in live mode, for a light function | `examples/05_live_app.py`, a slider dragged for 3.3 s: 188 params messages, 24 computations in Python; slider to pixels median 14.5 ms overall, and 81 ms (max 98) for freshly computed values |
+| main-thread work per frame while ten elements enter at once (one step of 1 s: five boxes and five texts, with `fly` from two sides, `zoom`, `wipe` and `fade`) | mean 0.78 ms, median 0.83, p95 1.2, max 4.5 (three runs, 233 frames) |
+| wall seconds per second of video, `python -m stagekit video 06_presenting.py -o out.mp4` (32.4 s of video at 30 fps, 973 frames, 1600 x 900, H.264; the whole command: loading the script, starting Chrome, recording, encoding) | 42.3, 45.1 and 45.0 s: 1.3 to 1.4 wall seconds per video second |
+
+Where a number got worse:
+
+- **Under SwiftShader** (what `check`, `shot` and `sheet` use) the 200 bodies play at 9.6 fps, not
+  the 13 fps recorded for 0.1.0. The 0.1.0 runtime gives 9.6 fps too on this harness and this
+  Chrome, so this is not the runtime.
+- **Main-thread work per frame** with 200 bodies is 3.8 to 6.5 ms (0.1.0 runtime) and 4.2 to
+  4.8 ms (0.2.0) on this harness, against the 1.9 ms recorded for 0.1.0 with another method. The
+  two runtimes cannot be told apart within the spread of the runs; the 0.2.0 runtime may cost a few
+  tenths of a millisecond more per frame.
+- **Slider to pixels** in the live app is about 100 ms (median) on both runtimes, against 14.5 ms
+  overall and 81 ms computed in the 0.1.0 record: the function itself now takes 69 ms per call here,
+  and this harness counts from the pointer event to the second frame after the answer. Not a
+  change of the runtime.
+- **The runtime is larger**: 1,651,866 bytes (`index.js` 1,266,539 + `index.css` 385,327, after the
+  fixes of WP17) against 1,583,586 for 0.1.0, 68 kB (4 %) more; a static page with one empty slide is 1.65 MB (0.1.0:
+  1.59 MB) and `04_deck.html` 1.69 MB (1.63 MB).
 
 These are single measurements on one machine, not guarantees. The headless `check` measures two
 related numbers per slide state, under software rendering (see below), and warns above its
-thresholds: `frame_ms` above 16.7 ms and `ready_ms` above 3000 ms.
+thresholds: `ready_ms` above 3000 ms, and `frame_ms` above 16.7 ms when Chrome draws WebGL on a
+graphics card; under software WebGL (SwiftShader, the usual case headless) frame time is judged
+only against a `--max-frame-ms` you give.
 
 ## Numbers recorded so far
 
@@ -59,9 +112,9 @@ Other numbers stated in `README.md` and `CHANGELOG.md`, with their conditions as
 
 | quantity | recorded value | where, and conditions |
 |---|---|---|
-| size of a static page before any content | about 1.5 MB | `README.md`, limits: the runtime that every single-file page carries |
+| size of a static page before any content | about 1.5 MB (0.1.0); 1.65 MB (0.2.0) | `README.md`, limits: the runtime that every single-file page carries; 0.2.0 measured above |
 | edge classification and triangulation of a mesh (`stagekit.scene.mesh_arrays`) | 100k faces in about 0.1 s | `CHANGELOG.md`, WP2: vectorised vertex welding, edge classification and triangulation; machine not stated |
-| a live form finding in `examples/05_live_app.py` | some tens of milliseconds per change | `README.md`; the example's docstring gives the size: a 48 x 48 net, one dense linear solve of 2304 unknowns; machine not stated |
+| a live form finding in `examples/05_live_app.py` | some tens of milliseconds per change | `README.md`; the example's docstring gives the size: a 48 x 48 net, one dense linear solve of 2304 unknowns; 60 to 84 ms per call on the M4 Pro in December 2026 |
 
 The test suite also enforces two upper bounds, which are limits rather than measurements: 100k
 faces through `mesh_arrays` in under 1.5 s (`tests/test_edges.py`), and 200 bodies over 120

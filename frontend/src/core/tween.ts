@@ -1,10 +1,12 @@
 // Tweens and the one animation-frame scheduler (docs/contract.md section 5).
 //
-// Everything that moves (step tweens, param tweens, Time playback, slide transitions) runs as a
-// FrameTask of the shared `scheduler`: one requestAnimationFrame loop, no timers, no layout reads.
+// Everything that moves (step tweens, param tweens, Time playback, slide transitions, effects)
+// runs as a FrameTask of the shared `scheduler`: one frame loop on the page clock (`capture.ts`:
+// requestAnimationFrame, or the capture clock), no layout reads.
 
 import type { Camera, Ease, TweenKind, Vec3 } from "@/contract/types";
 import { COLOR_PATTERN } from "@/contract/spec";
+import { clock } from "./capture";
 import { lerpColor } from "./resolve";
 
 // ----------------------------------------------------------------------------------------------
@@ -32,6 +34,11 @@ export function ease(name: Ease, u: number): number {
  */
 export function easeBackward(name: Ease, u: number): number {
   return 1 - ease(name, 1 - u);
+}
+
+/** The progress curve (normalised time -> progress) of a step played forward or backward. */
+export function easeCurve(name: Ease, direction: TweenDirection = "forward"): (t: number) => number {
+  return direction === "backward" ? (t) => easeBackward(name, t) : (t) => ease(name, t);
 }
 
 /** CSS timing functions close to the contract's cubic easings (for elements animating with CSS). */
@@ -212,10 +219,8 @@ export class Scheduler {
   private readonly loop = (now: number) => this.tick(now);
 
   constructor(options: SchedulerOptions = {}) {
-    this.requestFrame =
-      options.requestFrame ??
-      ((cb) => (typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame(cb) : setTimeout(() => cb(this.now()), 16)));
-    this.clock = options.now ?? (() => (typeof performance !== "undefined" ? performance.now() : Date.now()));
+    this.requestFrame = options.requestFrame ?? ((cb) => clock.requestFrame(cb));
+    this.clock = options.now ?? (() => clock.now());
   }
 
   now(): number {
@@ -286,18 +291,26 @@ export interface TweenOptions {
   /** Write the value for progress u (eased, in [0, 1]); `done` on the last call. */
   apply: (u: number, done: boolean) => void;
   onDone?: () => void;
+  /** Start time (ms, the scheduler's clock); default: the time of its first frame. */
+  start?: number;
+  /** Progress at normalised time t in [0, 1] (default: the ease, mirrored when backward). */
+  curve?: (t: number) => number;
 }
 
 /** A tween over time, run by a scheduler. Progress is computed from elapsed time (frame-rate independent). */
 export class Tween implements FrameTask {
-  private start = -1;
+  private start: number;
   private finished = false;
   private readonly options: TweenOptions;
   private readonly scheduler: Scheduler;
+  /** Progress at normalised time t in [0, 1]. */
+  readonly curve: (t: number) => number;
 
   constructor(options: TweenOptions, on: Scheduler = scheduler) {
     this.options = options;
     this.scheduler = on;
+    this.start = options.start ?? -1;
+    this.curve = options.curve ?? easeCurve(options.ease, options.direction);
     on.add(this);
   }
 
@@ -305,17 +318,43 @@ export class Tween implements FrameTask {
     return this.finished;
   }
 
+  /** Seconds. */
+  get duration(): number {
+    return this.options.duration;
+  }
+
+  get direction(): TweenDirection {
+    return this.options.direction ?? "forward";
+  }
+
+  /** Start time (ms), or -1 before its first frame when none was given. */
+  get startTime(): number {
+    return this.start;
+  }
+
+  /** End time (ms), or Infinity while the start is not known. */
+  get endTime(): number {
+    return this.start < 0 ? Infinity : this.start + this.options.duration * 1000;
+  }
+
+  /** Normalised time at `now` (0..1). */
+  timeAt(now: number): number {
+    if (this.finished) return 1;
+    if (this.start < 0) return 0;
+    const d = this.options.duration;
+    return d > 0 ? Math.min(1, Math.max(0, (now - this.start) / (d * 1000))) : 1;
+  }
+
   frame(now: number): boolean {
     if (this.finished) return false;
     if (this.start < 0) this.start = now;
-    const { duration, direction } = this.options;
+    const { duration } = this.options;
     const t = duration > 0 ? (now - this.start) / (duration * 1000) : 1;
     if (t >= 1) {
       this.finish();
       return false;
     }
-    const u = direction === "backward" ? easeBackward(this.options.ease, t) : ease(this.options.ease, t);
-    this.options.apply(u, false);
+    this.options.apply(this.curve(Math.max(0, t)), false);
     return true;
   }
 

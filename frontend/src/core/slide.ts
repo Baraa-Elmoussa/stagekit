@@ -16,10 +16,12 @@ import {
   type VNode,
 } from "vue";
 import type { Box, Node, Slide, StagekitDocument } from "@/contract/types";
+import { isCanvasNode } from "@/contract/spec";
 import type { BufferCache } from "./buffers";
 import { freezableStore, type FreezableStore } from "./freeze";
 import Placeholder from "./Placeholder.vue";
 import { ElementInstance, getElement, type ReportLevel } from "./registry";
+import { isDynamic } from "./resolve";
 import type { ParamStore } from "./store";
 
 export interface SlideContext {
@@ -42,9 +44,15 @@ export interface SlideContext {
   readonly layoutTick: Ref<number>;
   /** True between enterAll() and leaveAll(). */
   readonly entered: Ref<boolean>;
+  /** Names of the elements hidden by presence (effects; reactive): drawn as `visibility: hidden`. */
+  readonly hidden: Set<string>;
+  /** Element name -> the opacity factor of the effect playing on it (not reactive; written every frame by the effect). */
+  readonly effectOpacity: Map<string, number>;
   report(level: ReportLevel, message: string, element?: string): void;
   /** Overrides an element starts with: its slide's current step state. */
   initial(name: string): Record<string, unknown>;
+  /** Hide (or show) an element by presence. */
+  setHidden(name: string, hidden: boolean): void;
   touch(): void;
   enterAll(): void;
   leaveAll(): void;
@@ -63,6 +71,8 @@ export interface SlideContextOptions {
   shot: boolean;
   report: (level: ReportLevel, message: string, element?: string) => void;
   initial: (name: string) => Record<string, unknown>;
+  /** Elements hidden by presence when the slide is mounted (default: none). */
+  hidden?: Iterable<string>;
 }
 
 export function createSlideContext(options: SlideContextOptions): SlideContext {
@@ -70,6 +80,7 @@ export function createSlideContext(options: SlideContextOptions): SlideContext {
   const layoutTick = ref(0);
   const entered = ref(false);
   const layer = ref<HTMLElement | null>(null);
+  const hidden = shallowReactive(new Set<string>(options.hidden ?? []));
   const context: SlideContext = {
     index: options.index,
     slide: options.doc.slides[options.index],
@@ -83,8 +94,15 @@ export function createSlideContext(options: SlideContextOptions): SlideContext {
     overlay: ref<SVGSVGElement | null>(null),
     layoutTick,
     entered,
+    hidden,
+    effectOpacity: new Map(),
     report: options.report,
     initial: options.initial,
+    setHidden(name, value) {
+      if (value === hidden.has(name)) return;
+      if (value) hidden.add(name);
+      else hidden.delete(name);
+    },
     touch: () => {
       layoutTick.value++;
     },
@@ -115,6 +133,24 @@ export function createSlideContext(options: SlideContextOptions): SlideContext {
     },
   };
   return context;
+}
+
+/**
+ * A box `[x, y, w, h]` from a resolved `at`: a list of four finite numbers, or a typed array of four
+ * (a sample of a buffer track, `{data, shape, dtype}`); null otherwise.
+ */
+export function boxOf(value: unknown): Box | null {
+  let list: ArrayLike<unknown> | null = null;
+  if (Array.isArray(value)) list = value;
+  else if (value && typeof value === "object" && ArrayBuffer.isView((value as { data?: unknown }).data)) list = (value as { data: ArrayLike<number> }).data;
+  if (!list || list.length !== 4) return null;
+  const out = [0, 0, 0, 0] as Box;
+  for (let i = 0; i < 4; i++) {
+    const v = list[i];
+    if (typeof v !== "number" || !Number.isFinite(v)) return null;
+    out[i] = v;
+  }
+  return out;
 }
 
 export const SLIDE_KEY: InjectionKey<SlideContext> = Symbol("stagekit-slide");
@@ -159,25 +195,42 @@ export const NodeView = defineComponent({
       if (slide.instances.get(node.name) === instance) slide.instances.delete(node.name);
       slide.wrappers.delete(node.name);
     });
+    const canvas = isCanvasNode(node);
+    const [cw, ch] = slide.doc.size;
+    // an `at` bound to a dynamic value places the element (the layout counts it as placed), whatever it resolves to
+    const dynamicAt = !canvas && isDynamic((node.props as { at?: unknown }).at);
     return () => {
       const resolved = instance.props.value;
-      const at = resolved.at as Box | null;
+      // canvas shapes take no layout space: their wrapper covers the canvas, whatever their `at`;
+      // a dynamic `at` resolves to a number list or a typed array (a sample of a buffer track)
+      const at = canvas ? null : boxOf(resolved.at);
       const opacity = typeof resolved.opacity === "number" ? resolved.opacity : 1;
-      const style: Record<string, string> = { opacity: String(opacity) };
-      if (resolved.visible === false) style.visibility = "hidden";
+      // the effect playing on the element multiplies its opacity (the effect writes it every frame)
+      const style: Record<string, string> = { opacity: String(opacity * (slide.effectOpacity.get(node.name) ?? 1)) };
+      if (resolved.visible === false || slide.hidden.has(node.name)) style.visibility = "hidden";
+      // a dynamic `at` without a value yet (a live value before its answer): placed, nothing drawn
+      if (dynamicAt && !at) style.visibility = "hidden";
       // connectors draw in the slide overlay and take no layout space
       if (node.type === "connector") style.display = "none";
-      if (at) {
+      if (canvas) {
         style.position = "absolute";
-        style.left = `${at[0]}px`;
-        style.top = `${at[1]}px`;
-        style.width = `${at[2]}px`;
-        style.height = `${at[3]}px`;
+        style.left = "0px";
+        style.top = "0px";
+        style.width = `${cw}px`;
+        style.height = `${ch}px`;
+        style.pointerEvents = "none";
+      } else if (at || dynamicAt) {
+        const [x, y, w, hh] = at ?? [0, 0, 0, 0];
+        style.position = "absolute";
+        style.left = `${x}px`;
+        style.top = `${y}px`;
+        style.width = `${w}px`;
+        style.height = `${hh}px`;
       }
       const inner = definition ? h(definition.component, { node, props: resolved, ctx: instance }) : h(Placeholder, { node, props: resolved });
       return h(
         "div",
-        { class: ["sk-el", at ? "sk-at" : null], "data-sk-type": node.type, "data-sk-name": node.name, style, ref: setWrapper },
+        { class: ["sk-el", at || dynamicAt ? "sk-at" : null], "data-sk-type": node.type, "data-sk-name": node.name, style, ref: setWrapper },
         [inner],
       );
     };

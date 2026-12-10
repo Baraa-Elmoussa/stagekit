@@ -1,0 +1,1318 @@
+{
+ "description": "Stops of every slide of every fixture (docs/contract.md section 5), computed by stagekit.document: stops = 0-based step indices of each stop (stop 0 first, possibly empty); schedules = [start, end] in seconds from the start of the stop for each of its steps; durations = the end of each stop's timeline; steps_applied = steps applied at each position; hidden_before = elements effects hide before any step; hidden = elements effects hide at each position",
+ "cases": [
+  {
+   "fixture": "element_text",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_svg",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_image",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "element_video",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_code",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_equation",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6,
+    1.0
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_table",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_viewer",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      1.5
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    1.5,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_plot",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_layouts",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_controls",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "element_connector",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "element_custom",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "element_shape",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    1.0,
+    0.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "element_shape",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      1.2
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    1.2,
+    0.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "shape_anchors",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      1.5
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    1.0,
+    1.5
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "shape_morph",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "shape_morph",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "timing",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   "schedules": [
+    [
+     [
+      0.0,
+      0.5
+     ],
+     [
+      0.25,
+      0.75
+     ]
+    ],
+    [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.5,
+      2.0
+     ]
+    ],
+    [
+     [
+      1.0,
+      1.6
+     ],
+     [
+      1.6,
+      2.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.75,
+    2.0,
+    2.0
+   ],
+   "steps_applied": [
+    2,
+    5,
+    7
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "timing",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6,
+    0.0
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "timing",
+   "slide": 2,
+   "name": "slide-3",
+   "stops": [
+    [
+     0,
+     1
+    ]
+   ],
+   "schedules": [
+    [
+     [
+      0.5,
+      1.1
+     ],
+     [
+      1.1,
+      1.7
+     ]
+    ]
+   ],
+   "durations": [
+    1.7
+   ],
+   "steps_applied": [
+    2
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "effects",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    [
+     5
+    ]
+   ],
+   "schedules": [
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.8
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.5
+     ],
+     [
+      0.5,
+      1.1
+     ],
+     [
+      0.7,
+      1.3
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.6,
+    0.8,
+    1.3,
+    0.6
+   ],
+   "steps_applied": [
+    1,
+    2,
+    5,
+    6
+   ],
+   "hidden_before": [
+    "fade",
+    "fly-left",
+    "fly-right",
+    "fly-top",
+    "fly-bottom",
+    "zoom",
+    "wipe-left",
+    "wipe-right",
+    "wipe-top"
+   ],
+   "hidden": [
+    [
+     "fly-left",
+     "fly-right",
+     "fly-top",
+     "fly-bottom",
+     "zoom",
+     "wipe-left",
+     "wipe-right",
+     "wipe-top"
+    ],
+    [
+     "zoom",
+     "wipe-left",
+     "wipe-right",
+     "wipe-top"
+    ],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "effects",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.8
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.6
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.8,
+    0.6,
+    1.6,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2,
+    4,
+    5
+   ],
+   "hidden_before": [
+    "again",
+    "group",
+    "arrow"
+   ],
+   "hidden": [
+    [
+     "again",
+     "group",
+     "arrow"
+    ],
+    [
+     "old",
+     "group",
+     "arrow"
+    ],
+    [
+     "old",
+     "again",
+     "arrow"
+    ],
+    [
+     "old"
+    ],
+    [
+     "group",
+     "arrow"
+    ]
+   ]
+  },
+  {
+   "fixture": "advance_loop",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [
+     [
+      0.5,
+      1.1
+     ]
+    ]
+   ],
+   "durations": [
+    1.1
+   ],
+   "steps_applied": [
+    1
+   ],
+   "hidden_before": [
+    "sub"
+   ],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "advance_loop",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [
+    "item"
+   ],
+   "hidden": [
+    [
+     "item"
+    ],
+    []
+   ]
+  },
+  {
+   "fixture": "advance_loop",
+   "slide": 2,
+   "name": "slide-3",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "slider_track_cursor",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      2.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    2.0
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "rigid_bodies",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      3.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    3.0
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "morph",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "morph",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "steps",
+   "slide": 0,
+   "name": "slide-1",
+   "stops": [
+    [],
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     2
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.4
+     ]
+    ],
+    [
+     [
+      0.0,
+      2.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.6
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.4,
+    2.0,
+    0.6
+   ],
+   "steps_applied": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    [],
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "steps",
+   "slide": 1,
+   "name": "slide-2",
+   "stops": [
+    [],
+    [
+     0
+    ]
+   ],
+   "schedules": [
+    [],
+    [
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "durations": [
+    0.0,
+    0.0
+   ],
+   "steps_applied": [
+    0,
+    1
+   ],
+   "hidden_before": [],
+   "hidden": [
+    [],
+    []
+   ]
+  },
+  {
+   "fixture": "live",
+   "slide": 0,
+   "name": "app",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  },
+  {
+   "fixture": "baked_two_params",
+   "slide": 0,
+   "name": "app",
+   "stops": [
+    []
+   ],
+   "schedules": [
+    []
+   ],
+   "durations": [
+    0.0
+   ],
+   "steps_applied": [
+    0
+   ],
+   "hidden_before": [],
+   "hidden": [
+    []
+   ]
+  }
+ ]
+}

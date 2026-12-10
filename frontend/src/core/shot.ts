@@ -99,18 +99,31 @@ export function contentRect(root: Element): DOMRect | null {
   return x1 > x0 || y1 > y0 ? new DOMRect(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)) : null;
 }
 
-function overflowOf(name: string, element: HTMLElement, context: SlideContext, out: OverflowEntry[], drawn: boolean): void {
+/**
+ * Overflow of one element. `measured` is the box checked (default: the wrapper's) and `root` the
+ * element holding what it draws (default: the wrapper; null: nothing to measure): a callout checks
+ * its text against its own box (`at`), since its wrapper covers the whole canvas.
+ */
+function overflowOf(
+  name: string,
+  element: HTMLElement,
+  context: SlideContext,
+  out: OverflowEntry[],
+  drawn: boolean,
+  measured: number[] | null = null,
+  root: Element | null = element,
+): void {
   if (getComputedStyle(element).visibility === "hidden") return;
   const [w, h] = context.doc.size;
-  const box = context.box(element).map(round);
+  const box = (measured ?? context.box(element)).map(round);
   const [x, y, bw, bh] = box;
-  let content = [element.scrollWidth, element.scrollHeight];
+  let content = root ? [root.scrollWidth, root.scrollHeight] : [0, 0];
   if (bw < 0.5 || bh < 0.5) {
     out.push({ element: name, kind: "zero-size", box, content });
     return;
   }
   if (drawn) {
-    const rect = contentRect(element);
+    const rect = root ? contentRect(root) : null;
     if (rect) {
       const [cx, cy, cw, ch] = context.box({ getBoundingClientRect: () => rect }).map(round);
       content = [cw, ch];
@@ -124,16 +137,35 @@ function overflowOf(name: string, element: HTMLElement, context: SlideContext, o
   if (x < -0.5 || y < -0.5 || x + bw > w + 0.5 || y + bh > h + 0.5) out.push({ element: name, kind: "outside-canvas", box, content });
 }
 
+/** The kind of a shape node (`instance.node.props.kind`), or null. */
+function shapeKind(instance: unknown): string | null {
+  const kind = (instance as { node?: { props?: { kind?: unknown } } } | undefined)?.node?.props?.kind;
+  return typeof kind === "string" ? kind : null;
+}
+
 /**
  * Overflow of every element of a slide (and of its title bar, reported as "__title"): content
  * larger than its box (text, code, tables and equations by what they draw, others by scroll size),
- * a box of zero width or height, a box outside the canvas.
+ * a box of zero width or height, a box outside the canvas. A callout is measured by its text
+ * against its own box (`at`), as a text element; the other canvas shapes (lines, arrows, polygons,
+ * highlights) draw over the whole canvas and are not measured.
  */
 export function measureOverflow(context: SlideContext): OverflowEntry[] {
   const out: OverflowEntry[] = [];
   for (const [name, element] of context.wrappers) {
-    const type = context.instances.get(name)?.type;
+    const instance = context.instances.get(name);
+    const type = instance?.type;
     if (type === "connector") continue;
+    if (type === "shape") {
+      const kind = shapeKind(instance);
+      if (kind === "callout") {
+        // its text (none: only the box itself is checked)
+        const box = instance?.box();
+        if (box) overflowOf(name, element, context, out, true, box, element.querySelector(".sk-shape-body"));
+        continue;
+      }
+      if (kind === "line" || kind === "arrow" || kind === "polygon" || kind === "highlight") continue;
+    }
     overflowOf(name, element, context, out, CONTENT_TYPES.has(type ?? ""));
   }
   const title = context.layer.value?.querySelector<HTMLElement>(".sk-title");
@@ -225,6 +257,29 @@ export async function waitUntilDrawn(context: SlideContext, limit = 10000): Prom
       instance.redraw?.();
     } catch (error) {
       context.report("error", `redraw failed: ${error instanceof Error ? error.message : String(error)}`, instance.name);
+    }
+  }
+  await nextFrame();
+  await nextFrame();
+}
+
+/**
+ * Wait until every slide that is shown is drawn (the capture clock: during a transition two are):
+ * fonts, `waitFor` promises, one redraw of each viewer and plot at the current time, two frames.
+ */
+export async function waitUntilShownDrawn(contexts: Iterable<SlideContext>, limit = 10000): Promise<void> {
+  const shown = [...contexts].filter((c) => !c.layer.value?.classList.contains("sk-layer-hidden"));
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  const instances = shown.flatMap((c) => [...c.instances.values()]);
+  const settled = Promise.all([fonts?.ready, ...instances.map((instance) => instance.settled())]);
+  if ((await Promise.race([settled.then(() => "ok" as const), timeout(limit)])) === "timeout") {
+    shown[0]?.report("warn", `the slide was not ready after ${limit / 1000} s (an image, video or module still loading)`);
+  }
+  for (const instance of instances) {
+    try {
+      instance.redraw?.();
+    } catch (error) {
+      shown[0]?.report("error", `redraw failed: ${error instanceof Error ? error.message : String(error)}`, instance.name);
     }
   }
   await nextFrame();

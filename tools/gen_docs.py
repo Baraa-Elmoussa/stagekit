@@ -41,8 +41,18 @@ GROUPS = [
     ("Decks, slides and steps", ["stagekit.document"]),
     ("Elements", ["stagekit.elements"]),
     ("Parameters, tracks and computed values", ["stagekit.params"]),
-    ("Scene helpers", ["stagekit.scene.convert"]),
-    ("Output and checks", ["stagekit.export.html", "stagekit.export.check", "stagekit.export.shot"]),
+    ("Scene helpers", ["stagekit.scene.convert", "stagekit.scene.objects"]),
+    (
+        "Output and checks",
+        [
+            "stagekit.export.html",
+            "stagekit.export.check",
+            "stagekit.export.shot",
+            "stagekit.export.pdf",
+            "stagekit.export.video",
+            "stagekit.export.pptx",
+        ],
+    ),
     ("Theme and schema", ["stagekit.theme", "stagekit.validate"]),
 ]
 
@@ -112,8 +122,10 @@ def _parameters_table(parameters: list[dict]) -> list[str]:
     return lines
 
 
-def _entry(entry: dict) -> list[str]:
-    lines = [f"### `{entry['name']}`", ""]
+def _entry(entry: dict, slug: str | None = None) -> list[str]:
+    # a heading whose automatic id would clash (``Computed`` and ``computed``) gets its own (attr_list)
+    head = f"### `{entry['name']}`" + (f" {{#{slug}}}" if slug and slug != anchor(entry["name"]) else "")
+    lines = [head, ""]
     if entry["kind"] == "constant":
         lines += [f"Constant. {md(entry['summary'])}", "", "```json", json.dumps(entry["value"], indent=2), "```", ""]
         return lines
@@ -140,7 +152,8 @@ def _entry(entry: dict) -> list[str]:
 
 def _anchors(groups: list[tuple[str, list[dict]]]) -> dict[str, str]:
     """Name -> anchor of its section. Names that differ only in case (``Computed``, ``computed``)
-    would share a heading id, so the later one gets ``<name>-<kind>`` and an explicit anchor."""
+    would share a heading id, so the later one gets ``<name>-<kind>``, written on its heading as an
+    ``attr_list`` id (``{#computed-function}``): MkDocs validates links against heading ids."""
     used = {anchor(title) for title, _ in groups} | {"api-reference"}
     out = {}
     for _, items in groups:
@@ -180,9 +193,7 @@ def api_md() -> str:
     for title, items in groups:
         lines += [f"## {title}", ""]
         for entry in items:
-            if anchors[entry["name"]] != anchor(entry["name"]):
-                lines += [f'<a id="{anchors[entry["name"]]}"></a>', ""]
-            lines += _entry(entry)
+            lines += _entry(entry, anchors[entry["name"]])
     return "\n".join(lines).rstrip() + "\n"
 
 

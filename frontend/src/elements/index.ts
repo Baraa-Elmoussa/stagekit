@@ -10,6 +10,7 @@ import { CustomElement } from "./custom";
 import { EquationElement } from "./equation";
 import { ColumnElement, GridElement, RowElement, StackElement } from "./layout";
 import { ImageElement, VideoElement } from "./media";
+import { ShapeElement } from "./shape";
 import { SvgElement } from "./svg";
 import { TableElement } from "./table";
 import { TextElement } from "./text";
@@ -28,6 +29,7 @@ registerElement({ type: "stack", component: StackElement });
 registerElement({ type: "controls", component: ControlsElement });
 registerElement({ type: "connector", component: ConnectorElement });
 registerElement({ type: "custom", component: CustomElement });
+registerElement({ type: "shape", component: ShapeElement });
 
 export { equationTerms, termsToKatex } from "./terms";
 export { prepareSvg } from "./svgids";

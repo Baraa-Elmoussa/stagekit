@@ -37,6 +37,11 @@ export interface TransportOptions {
   onError?: (message: string, seq: number | null) => void;
   onUpdate?: (seq: number) => void;
   onStatus?: (status: ConnectionStatus) => void;
+  /**
+   * Listen only (the presenter view): never send a params message, so the server computes nothing
+   * for this connection; `reload` (and `error`) messages still arrive.
+   */
+  listen?: boolean;
 }
 
 export interface LiveTransport {
@@ -52,6 +57,21 @@ export interface LiveTransport {
   readonly applied: number;
   /** Live id -> latest value received (to keep them across a reload). */
   liveValues(): Record<string, unknown>;
+  /**
+   * A live request of the page waits for its answer: seq 0 of this connection is not answered yet,
+   * a param change waits for its frame, or the newest seq sent has no answer (an update or an
+   * `error` for that seq; the server answers only the newest message, so that answer settles the
+   * older ones). False once closed, and always false when listening only.
+   */
+  pending(): boolean;
+  /** Send a change waiting for its frame now. */
+  flush(): void;
+  /**
+   * Resolves once nothing is pending (`flush` first); rejects with
+   * `no answer from the live server after <limit / 1000> s` after `limit` ms (the capture clock's
+   * `ready`, `goto` and `advance` wait for it: docs/contract.md section 10).
+   */
+  answered(limit: number): Promise<void>;
 }
 
 const OPEN = 1;
@@ -104,6 +124,10 @@ export function createTransport(
   let applied = -1;
   let dirty = false;
   let frameRequested = false;
+  /** The newest seq answered on this connection (an update, or an error for that seq). */
+  let answeredSeq = -1;
+  const listen = options.listen === true;
+  const waiters = new Set<() => void>();
   let unsubscribe: (() => void) | null = null;
   const live: Record<string, unknown> = {};
   /** Buffer ids pushed by frames (never document buffers): dropped when no live value uses them. */
@@ -117,8 +141,24 @@ export function createTransport(
     return out;
   }
 
+  function isPending(): boolean {
+    if (closed || listen) return false;
+    return dirty || answeredSeq < Math.max(sent, 0);
+  }
+
+  /** Wake the `answered` waiters when nothing is pending any more. */
+  function check(): void {
+    if (isPending()) return;
+    for (const wake of [...waiters]) wake();
+  }
+
+  function answer(seq: number): void {
+    if (seq > answeredSeq) answeredSeq = seq;
+    check();
+  }
+
   function send(): void {
-    if (!socket || socket.readyState !== OPEN) return;
+    if (listen || !socket || socket.readyState !== OPEN) return;
     dirty = false;
     sent = nextSeq++;
     socket.send(encodeParams(sent, values()));
@@ -130,6 +170,7 @@ export function createTransport(
   }
 
   function changed(): void {
+    if (listen) return;
     dirty = true;
     if (frameRequested) return;
     frameRequested = true;
@@ -151,7 +192,10 @@ export function createTransport(
       return;
     }
     const { header } = frame;
-    if (header.seq <= applied) return;
+    if (header.seq <= applied) {
+      answer(header.seq);
+      return;
+    }
     applied = header.seq;
     const target = cache();
     for (const [id, array] of Object.entries(frame.buffers)) {
@@ -171,6 +215,7 @@ export function createTransport(
       }
     }
     options.onUpdate?.(header.seq);
+    answer(header.seq);
   }
 
   function onMessage(event: { data: unknown }): void {
@@ -184,7 +229,10 @@ export function createTransport(
         return;
       }
       if (message.type === "reload") onReload();
-      else options.onError?.(message.message, message.seq);
+      else {
+        options.onError?.(message.message, message.seq);
+        if (typeof message.seq === "number") answer(message.seq);
+      }
       return;
     }
     if (data instanceof ArrayBuffer) applyFrame(data);
@@ -199,6 +247,7 @@ export function createTransport(
     nextSeq = 0;
     sent = -1;
     applied = -1;
+    answeredSeq = -1;
     const current = createSocket(options.url ?? defaultUrl());
     socket = current;
     current.binaryType = "arraybuffer";
@@ -247,6 +296,7 @@ export function createTransport(
       unsubscribe = null;
       shut();
       status("closed");
+      check();
     },
     restart(next) {
       if (next) params = [...next];
@@ -263,5 +313,26 @@ export function createTransport(
       return applied;
     },
     liveValues: () => ({ ...live }),
+    pending: isPending,
+    flush() {
+      if (dirty) send();
+    },
+    answered(limit) {
+      if (dirty) send();
+      if (!isPending()) return Promise.resolve();
+      return new Promise<void>((resolve, reject) => {
+        let timer: unknown = null;
+        const wake = () => {
+          waiters.delete(wake);
+          if (timer !== null) clearTimer(timer);
+          resolve();
+        };
+        waiters.add(wake);
+        timer = setTimer(() => {
+          if (!waiters.delete(wake)) return;
+          reject(new Error(`no answer from the live server after ${limit / 1000} s`));
+        }, limit);
+      });
+    },
   };
 }

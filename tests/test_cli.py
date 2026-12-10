@@ -234,13 +234,16 @@ def test_api_and_schema(tmp_path):
     assert result.returncode == 0
     lines = result.stdout.strip().splitlines()
     import stagekit
+    from stagekit.catalog import MODULE_NAMES
 
-    assert len(lines) == len(stagekit.__all__)
+    extra = [f"{module}.{name}" for module, names in MODULE_NAMES.items() for name in names]
+    assert len(lines) == len(stagekit.__all__) + len(extra)  # and the scene and stop helpers of submodules
     assert any(line.startswith("Deck(") for line in lines)
+    assert any(line.startswith("stagekit.scene.mesh_object(") for line in lines)
     detail = run("api", "Viewer", cwd=tmp_path).stdout
     assert "projection" in detail and '"orthographic", "perspective"' in detail and "Example:" in detail
     entries = json.loads(run("api", "--json", cwd=tmp_path).stdout)
-    assert [e["name"] for e in entries] == stagekit.__all__
+    assert [e["name"] for e in entries] == [*stagekit.__all__, *extra]
     one = json.loads(run("api", "Slider", "--json", cwd=tmp_path).stdout)
     assert one["name"] == "Slider" and one["kind"] == "class"
     result = run("api", "Sliderr", cwd=tmp_path)
@@ -314,3 +317,14 @@ def test_param_sets_a_starting_value(project):
     assert result.returncode == 0 and json.loads(result.stdout) == []
     for command in ("shot", "sheet"):
         assert "--param NAME=VALUE" in run(command, "--help", cwd=project).stdout
+
+
+def test_counts_are_singular_for_one():
+    from stagekit.__main__ import counted
+
+    assert [counted(1, "page"), counted(3, "page"), counted(0, "slide"), counted(1, "frame")] == [
+        "1 page",
+        "3 pages",
+        "0 slides",
+        "1 frame",
+    ]

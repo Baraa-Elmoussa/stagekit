@@ -142,6 +142,39 @@ describe("overflow report", () => {
     expect(measureOverflow(slideOf(text)).map((e) => e.kind)).toEqual(["overflow-y"]);
   });
 
+  it("a callout: its text against its own box (`at`), not its canvas-sized wrapper; kinds as any element's", () => {
+    const html =
+      '<div class="sk-shape sk-shape-callout"><svg class="sk-shape-svg"></svg>' +
+      '<div class="sk-shape-text"><div class="sk-text sk-shape-body"><p>a long text</p></div></div></div>';
+    const callout = element("c", "shape", [0, 0, 1600, 900], html, (root) => {
+      rects.set(root.querySelector(".sk-shape-body")!, [[520, 100, 120, 180]]);
+      rects.set(root.querySelector("p")!, [[520, 100, 120, 180]]);
+      rects.set(root.querySelector("p")!.firstChild!, [[520, 100, 120, 180]]);
+    });
+    const slide = slideOf(callout);
+    const instance = { type: "shape", node: { props: { kind: "callout" } }, box: () => [500, 150, 160, 80] };
+    (slide.instances as Map<string, unknown>).set("c", instance);
+    expect(measureOverflow(slide)).toEqual([{ element: "c", kind: "overflow-y", box: [500, 150, 160, 80], content: [120, 180] }]);
+    // text that fits its box: nothing
+    rects.set(callout.wrapper.querySelector(".sk-shape-body")!, [[520, 170, 120, 40]]);
+    rects.set(callout.wrapper.querySelector("p")!, [[520, 170, 120, 40]]);
+    rects.set(callout.wrapper.querySelector("p")!.firstChild!, [[520, 170, 120, 40]]);
+    expect(measureOverflow(slide)).toEqual([]);
+    // a box that leaves the canvas
+    instance.box = () => [1500, 150, 160, 80];
+    rects.set(callout.wrapper.querySelector(".sk-shape-body")!, [[1520, 170, 120, 40]]);
+    rects.set(callout.wrapper.querySelector("p")!, [[1520, 170, 120, 40]]);
+    rects.set(callout.wrapper.querySelector("p")!.firstChild!, [[1520, 170, 120, 40]]);
+    expect(measureOverflow(slide).map((e) => e.kind)).toEqual(["outside-canvas"]);
+  });
+
+  it("other canvas shapes are not measured against their canvas-sized wrapper", () => {
+    const line = element("ln", "shape", [0, 0, 1600, 900], '<div class="sk-shape sk-shape-arrow"><svg class="sk-shape-svg"></svg></div>');
+    const slide = slideOf(line);
+    (slide.instances as Map<string, unknown>).set("ln", { type: "shape", node: { props: { kind: "arrow" } }, box: () => [10, 10, 100, 0] });
+    expect(measureOverflow(slide)).toEqual([]);
+  });
+
   it("reports elements of zero width or height", () => {
     const flat = element("flat", "viewer", [64, 100, 724, 0], "<canvas></canvas>");
     const thin = element("thin", "text", [64, 100, 0, 300], "<div></div>");

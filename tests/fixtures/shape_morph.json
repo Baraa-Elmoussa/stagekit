@@ -1,0 +1,329 @@
+{
+ "stagekit": 1,
+ "title": "shape morph",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9",
+   "pointer-color": "#e0241b",
+   "pointer-size": 16,
+   "pen-color": "#e0241b",
+   "pen-width": 4
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Before",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "shape",
+      "name": "block",
+      "props": {
+       "kind": "rect",
+       "points": null,
+       "text": "block",
+       "size": null,
+       "color": null,
+       "fill": "#f4f4f4",
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        100.0,
+        300.0,
+        300.0,
+        200.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "push",
+      "props": {
+       "kind": "arrow",
+       "points": [
+        450.0,
+        400.0,
+        700.0,
+        400.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "end",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "name": "goal",
+      "props": {
+       "text": "goal",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        800.0,
+        350.0,
+        200.0,
+        100.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "ring",
+      "props": {
+       "kind": "highlight",
+       "points": null,
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": {
+        "element": "goal",
+        "part": null,
+        "point": null,
+        "side": "auto"
+       },
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": []
+  },
+  {
+   "name": "slide-2",
+   "title": "After",
+   "notes": "",
+   "transition": "morph",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-2",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "shape",
+      "name": "block",
+      "props": {
+       "kind": "rect",
+       "points": null,
+       "text": "block",
+       "size": null,
+       "color": null,
+       "fill": "#f4f4f4",
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        900.0,
+        500.0,
+        400.0,
+        250.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "push",
+      "props": {
+       "kind": "arrow",
+       "points": [
+        450.0,
+        600.0,
+        850.0,
+        600.0
+       ],
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": "#d55e00",
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "end",
+       "direction": "down",
+       "target": null,
+       "around": null,
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "name": "goal",
+      "props": {
+       "text": "goal",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": [
+        1200.0,
+        150.0,
+        200.0,
+        100.0
+       ]
+      },
+      "children": []
+     },
+     {
+      "type": "shape",
+      "name": "ring",
+      "props": {
+       "kind": "highlight",
+       "points": null,
+       "text": "",
+       "size": null,
+       "color": null,
+       "fill": null,
+       "stroke": null,
+       "stroke_width": null,
+       "dashed": false,
+       "rotation": 0.0,
+       "progress": 1.0,
+       "radius": 0.0,
+       "head": "none",
+       "direction": "down",
+       "target": null,
+       "around": {
+        "element": "goal",
+        "part": null,
+        "point": null,
+        "side": "auto"
+       },
+       "pad": 8.0,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": []
+  }
+ ]
+}

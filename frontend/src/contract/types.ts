@@ -85,6 +85,20 @@ export type Cursor = {
   series: Name | null;
 };
 
+/** An effect of one step on one element's wrapper (transform, opacity, clip-path). */
+export type Effect = {
+  /** The element (on the same slide). */
+  element: Name;
+  /** enter, exit or emphasis. */
+  kind: "enter" | "exit" | "emphasis";
+  /** fade, fly, zoom, wipe (enter and exit); pulse, flash (emphasis). */
+  effect: "fade" | "fly" | "zoom" | "wipe" | "pulse" | "flash";
+  /** fly: the side it comes from (enter) or goes to (exit); wipe: the side the visible part grows from (enter) or shrinks to (exit); null for the other effects. */
+  side: "left" | "right" | "top" | "bottom" | null;
+};
+
+export type Trigger = "click" | "with" | "after";
+
 export type Ease = "linear" | "in" | "out" | "inOut";
 
 export type Interp = "linear" | "step" | "screw";
@@ -354,7 +368,7 @@ export type TextProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Markdown or plain text. */
@@ -382,7 +396,7 @@ export type SvgProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** An SVG figure. Ids inside it are prefixed on load so two figures never clash. */
@@ -406,7 +420,7 @@ export type ImageProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A raster or vector image. */
@@ -440,7 +454,7 @@ export type VideoProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A video; steps move between cue times. */
@@ -468,7 +482,7 @@ export type CodeProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Source code, syntax highlighted. */
@@ -496,7 +510,7 @@ export type EquationProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** LaTeX with named terms ``{{H}}`` (or ``{{H:H_0}}`` to show other LaTeX for the term ``H``). */
@@ -524,7 +538,7 @@ export type TableProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A table of numbers and text. */
@@ -556,7 +570,7 @@ export type ViewerProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A 3D scene: geometry, rigid bodies, labels; an orbit camera; z up. */
@@ -592,7 +606,7 @@ export type PlotProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A 2D plot of series, with an optional cursor bound to a parameter. */
@@ -616,7 +630,7 @@ export type RowProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Children side by side, left to right. */
@@ -640,7 +654,7 @@ export type ColumnProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Children stacked top to bottom (see :class:`Row` for the parameters). */
@@ -666,7 +680,7 @@ export type GridProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Children in a grid, row by row. */
@@ -684,7 +698,7 @@ export type StackProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Children overlaid in the same box, first child at the back. */
@@ -706,7 +720,7 @@ export type ControlsProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** Widgets for parameters: slider, toggle, select, and play/pause with a scrubber for Time. */
@@ -738,7 +752,7 @@ export type ConnectorProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A line or arrow between two anchors on the same slide; drawn over the slide, takes no layout space. */
@@ -762,7 +776,7 @@ export type CustomProps = {
   /** 0..1. */
   opacity: number | Dynamic;
   /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
-  at: Box | null;
+  at: Box | null | Dynamic;
 };
 
 /** A user-supplied ES module that renders into a box. */
@@ -773,8 +787,60 @@ export type CustomNode = {
   children: [];
 };
 
+/** Props of Shape. */
+export type ShapeProps = {
+  /** What is drawn: rect, ellipse, brace, line, arrow, polygon, callout, highlight. */
+  kind: "rect" | "ellipse" | "brace" | "line" | "arrow" | "polygon" | "callout" | "highlight";
+  /** Line, arrow, polygon: [x0, y0, x1, y1, ...] in canvas px (2 points or more, a polygon 3); else null. */
+  points: number[] | null | Dynamic;
+  /** Rect, ellipse, brace, callout: Markdown with inline math, centred in the box. */
+  text: string | Dynamic;
+  /** Font size of the text in logical px; null = theme font-size. */
+  size: number | null;
+  /** Text colour; null = theme fg. */
+  color: Color | null;
+  /** Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). */
+  fill: Color | null | Dynamic;
+  /** Outline colour; null = theme fg (a highlight: theme accent). */
+  stroke: Color | null | Dynamic;
+  /** Outline width in logical px; null = theme line-width. */
+  stroke_width: number | null | Dynamic;
+  /** Dashed outline. */
+  dashed: boolean;
+  /** Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). */
+  rotation: number | Dynamic;
+  /** Fraction of the outline drawn, 0..1 (a callout: of its leader). */
+  progress: number | Dynamic;
+  /** Rect, callout, highlight: corner radius in logical px. */
+  radius: number;
+  /** Line, arrow: arrow heads (an arrow defaults to end). */
+  head: "end" | "start" | "both" | "none";
+  /** Brace: where its tip points. */
+  direction: "down" | "up" | "left" | "right";
+  /** Callout: what its leader points at: an anchor or [x, y] in canvas px. */
+  target: Anchor | Vec2 | null;
+  /** Highlight: the anchor whose box it frames. */
+  around: Anchor | null;
+  /** Highlight: gap in logical px between the anchor's box and the frame. */
+  pad: number;
+  /** Drawn or not (a hidden element keeps its layout space). */
+  visible: boolean | Dynamic;
+  /** 0..1. */
+  opacity: number | Dynamic;
+  /** [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. */
+  at: Box | null | Dynamic;
+};
+
+/** A drawn shape: a box kind (rect, ellipse, brace) or a canvas kind (line, arrow, polygon, callout, highlight). */
+export type ShapeNode = {
+  type: "shape";
+  name: Name;
+  props: ShapeProps;
+  children: [];
+};
+
 /** One element of a slide's tree. */
-export type Node = TextNode | SvgNode | ImageNode | VideoNode | CodeNode | EquationNode | TableNode | ViewerNode | PlotNode | RowNode | ColumnNode | GridNode | StackNode | ControlsNode | ConnectorNode | CustomNode;
+export type Node = TextNode | SvgNode | ImageNode | VideoNode | CodeNode | EquationNode | TableNode | ViewerNode | PlotNode | RowNode | ColumnNode | GridNode | StackNode | ControlsNode | ConnectorNode | CustomNode | ShapeNode;
 
 /** A typed array: exactly one of data and url. */
 export type Buffer = {
@@ -852,19 +918,33 @@ export type Theme = {
     "series-5": string;
     /** Plot series colour 6. */
     "series-6": string;
+    /** Laser pointer dot (presenter tool, key l). */
+    "pointer-color": string;
+    /** Laser pointer dot diameter. */
+    "pointer-size": number;
+    /** Pen strokes (presenter tool, key p). */
+    "pen-color": string;
+    /** Pen stroke width. */
+    "pen-width": number;
   };
 };
 
-/** One click: values set together, tweened over duration. */
+/** One step: values set together and effects, played over duration. Keys added in 0.2 (trigger, delay, effects) are written only when they differ from their default. */
 export type Step = {
   /** Param name or 'element.prop' -> literal target value. */
   set: Record<string, unknown>;
   /** Seconds. */
   duration: number;
   ease: Ease;
+  /** click (starts a stop; the default when missing), with (starts with the previous step) or after (starts when the previous step ends). */
+  trigger?: Trigger;
+  /** Seconds added to the start; 0 when missing. */
+  delay?: number;
+  /** Effects on element wrappers; [] when missing. */
+  effects?: Effect[];
 };
 
-/** One slide. */
+/** One slide. Keys added in 0.2 (advance, time) are written only when set. */
 export type Slide = {
   name: Name;
   /** Title bar text; empty = no title bar. */
@@ -876,6 +956,10 @@ export type Slide = {
   params: Record<string, unknown>;
   root: Node;
   steps: Step[];
+  /** Seconds after the last stop has finished at which the deck goes on by itself; missing = wait for a click. */
+  advance?: number;
+  /** Planned seconds on the slide (presenter view); missing = no plan. */
+  time?: number;
 };
 
 /** A stagekit document, version 1. See docs/contract.md. */
@@ -890,6 +974,8 @@ export type StagekitDocument = {
   params: Record<string, Param>;
   buffers: Record<string, Buffer>;
   slides: Slide[];
+  /** After the last slide, the first (and before the first, the last); false when missing (written only when true). */
+  loop?: boolean;
 };
 
 /** Node type -> node. */
@@ -910,6 +996,7 @@ export type NodeTypeMap = {
   controls: ControlsNode;
   connector: ConnectorNode;
   custom: CustomNode;
+  shape: ShapeNode;
 };
 
 export type ElementType = keyof NodeTypeMap;

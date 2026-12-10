@@ -12,11 +12,11 @@ means the parameter has no default. A prop marked "or a Param, Track or computed
 bound to a parameter ([concepts](../concepts.md)).
 
 - **Constants**: [`__version__`](#__version__), [`DOCUMENT_VERSION`](#document_version), [`VIEWS`](#views)
-- **Decks, slides and steps**: [`App`](#app), [`Deck`](#deck), [`Document`](#document), [`Element`](#element), [`Patch`](#patch), [`Slide`](#slide), [`Step`](#step)
-- **Elements**: [`Code`](#code), [`Column`](#column), [`Connector`](#connector), [`Controls`](#controls), [`Custom`](#custom), [`Equation`](#equation), [`Grid`](#grid), [`Image`](#image), [`Plot`](#plot), [`Row`](#row), [`Series`](#series), [`Stack`](#stack), [`Svg`](#svg), [`Table`](#table), [`Text`](#text), [`Video`](#video), [`Viewer`](#viewer)
+- **Decks, slides and steps**: [`App`](#app), [`Deck`](#deck), [`Document`](#document), [`Element`](#element), [`Patch`](#patch), [`Effect`](#effect), [`Slide`](#slide), [`Step`](#step), [`stagekit.document.slide_stops`](#stagekitdocumentslide_stops), [`stagekit.document.last_stop`](#stagekitdocumentlast_stop), [`stagekit.document.stop_steps`](#stagekitdocumentstop_steps), [`stagekit.document.stop_schedule`](#stagekitdocumentstop_schedule), [`stagekit.document.hidden_elements`](#stagekitdocumenthidden_elements)
+- **Elements**: [`Code`](#code), [`Column`](#column), [`Connector`](#connector), [`Controls`](#controls), [`Custom`](#custom), [`Equation`](#equation), [`Grid`](#grid), [`Image`](#image), [`Plot`](#plot), [`Row`](#row), [`Series`](#series), [`Stack`](#stack), [`Svg`](#svg), [`Table`](#table), [`Text`](#text), [`Video`](#video), [`Viewer`](#viewer), [`Shape`](#shape), [`Box`](#box), [`Ellipse`](#ellipse), [`Brace`](#brace), [`Line`](#line), [`Arrow`](#arrow), [`Polygon`](#polygon), [`Callout`](#callout), [`Highlight`](#highlight)
 - **Parameters, tracks and computed values**: [`Computed`](#computed), [`LiveBinding`](#livebinding), [`Param`](#param), [`Select`](#select), [`Slider`](#slider), [`Time`](#time), [`Toggle`](#toggle), [`Track`](#track), [`computed`](#computed-function)
-- **Scene helpers**: [`styled`](#styled), [`arrows`](#arrows), [`label`](#label), [`register_converter`](#register_converter)
-- **Output and checks**: [`show`](#show), [`check`](#check), [`shot`](#shot), [`sheet`](#sheet)
+- **Scene helpers**: [`styled`](#styled), [`arrows`](#arrows), [`label`](#label), [`register_converter`](#register_converter), [`stagekit.scene.mesh_object`](#stagekitscenemesh_object), [`stagekit.scene.lines_object`](#stagekitscenelines_object), [`stagekit.scene.points_object`](#stagekitscenepoints_object), [`stagekit.scene.arrows_object`](#stagekitscenearrows_object), [`stagekit.scene.label_object`](#stagekitscenelabel_object), [`stagekit.scene.bodies_object`](#stagekitscenebodies_object)
+- **Output and checks**: [`show`](#show), [`check`](#check), [`shot`](#shot), [`sheet`](#sheet), [`pdf`](#pdf), [`video`](#video-function), [`pptx`](#pptx)
 - **Theme and schema**: [`Theme`](#theme), [`document_schema`](#document_schema), [`validate_document`](#validate_document)
 
 ## Constants
@@ -26,7 +26,7 @@ bound to a parameter ([concepts](../concepts.md)).
 Constant. Version of the stagekit package.
 
 ```json
-"0.1.0"
+"0.2.0"
 ```
 
 ### `DOCUMENT_VERSION`
@@ -94,6 +94,7 @@ A one-slide deck with an app layout: a main area plus a control panel.
 Methods and properties:
 
 - `.add(slide) -> Slide`: Append an existing slide and return it.
+- `.apply_timings(timings, advance=False) -> Deck`: Apply the times of a rehearsal (from the presenter view) to the slides; return the deck.
 - `.document() -> Document`: Build the document: names, params, buffers and live bindings.
 - `.from_json(filepath) -> Deck` (classmethod): Rebuild a deck from a JSON document file.
 - `.from_jsonstring(text) -> Deck` (classmethod): Rebuild a deck from a JSON document string.
@@ -101,7 +102,7 @@ Methods and properties:
 - `.params` (property): Every param used in the deck, by name.
 - `.save(path, *, bake=None, single_file=True) -> Path`: Write a static page (no Python at view time) and print its path and size.
 - `.serve(*, host='127.0.0.1', port=None, open=True, reload=True, background=None, allowed_hosts=None) -> Any`: Serve the deck live: `$live` values are computed by this Python process.
-- `.slide(title='', notes='', transition='fade', name=None, params=None) -> Slide`: Create a slide at the end of the deck and return it (see `Slide` for the parameters).
+- `.slide(title='', notes='', transition='fade', name=None, params=None, advance=None, time=None) -> Slide`: Create a slide at the end of the deck and return it (see `Slide` for the parameters).
 - `.to_json(filepath=None, pretty=False) -> str`: The complete document as JSON; also written to `filepath` when given.
 - `.to_jsonstring(pretty=False) -> str`: The complete document as a JSON string (buffers base64-embedded).
 
@@ -120,7 +121,7 @@ Example:
 *class in `stagekit.document`*
 
 ```python
-Deck(title='', theme=None, size=(1600, 900), bake=None)
+Deck(title='', theme=None, size=(1600, 900), bake=None, loop=False)
 ```
 
 A presentation: slides, params, a theme, on a fixed logical canvas.
@@ -130,18 +131,20 @@ A presentation: slides, params, a theme, on a fixed logical canvas.
 | `title` | str, optional | `""` |  | Document title (the browser tab). |
 | `theme` | str or Theme or dict, optional | `null` |  | `"light"` (default), `"dark"`, a `Theme`, or `{"base": ..., **tokens}`. |
 | `size` | tuple of int, optional | `[1600, 900]` |  | Logical canvas `(width, height)` in px; the runtime scales it to the window. |
-| `bake` | dict, optional | `null` |  | The default bake grid of the deck's computed values: param name (or Param) -> number of samples or the sample values, as for `save`. Used by `save()` and by the commands `build`, `check`, `shot` and `sheet` whenever they are given no bake of their own; `serve()` ignores it (live values are computed live). |
+| `bake` | dict, optional | `null` |  | The default bake grid of the deck's computed values: param name (or Param) -> number of samples or the sample values, as for `save`. Used by `save()`, by the commands `build`, `check`, `shot` and `sheet` and by the exports `pdf`, `video` and `pptx` (commands and functions) whenever they are given no bake of their own; `serve()` ignores it (live values are computed live). |
+| `loop` | bool, optional | `false` |  | After the last slide comes the first (and before the first, the last): with slides that `advance` by themselves, the deck runs forever. |
 
 Methods and properties:
 
 - `.add(slide) -> Slide`: Append an existing slide and return it.
+- `.apply_timings(timings, advance=False) -> Deck`: Apply the times of a rehearsal (from the presenter view) to the slides; return the deck.
 - `.document() -> Document`: Build the document: names, params, buffers and live bindings.
 - `.from_json(filepath) -> Deck` (classmethod): Rebuild a deck from a JSON document file.
 - `.from_jsonstring(text) -> Deck` (classmethod): Rebuild a deck from a JSON document string.
 - `.params` (property): Every param used in the deck, by name.
 - `.save(path, *, bake=None, single_file=True) -> Path`: Write a static page (no Python at view time) and print its path and size.
 - `.serve(*, host='127.0.0.1', port=None, open=True, reload=True, background=None, allowed_hosts=None) -> Any`: Serve the deck live: `$live` values are computed by this Python process.
-- `.slide(title='', notes='', transition='fade', name=None, params=None) -> Slide`: Create a slide at the end of the deck and return it (see `Slide` for the parameters).
+- `.slide(title='', notes='', transition='fade', name=None, params=None, advance=None, time=None) -> Slide`: Create a slide at the end of the deck and return it (see `Slide` for the parameters).
 - `.to_json(filepath=None, pretty=False) -> str`: The complete document as JSON; also written to `filepath` when given.
 - `.to_jsonstring(pretty=False) -> str`: The complete document as a JSON string (buffers base64-embedded).
 
@@ -194,6 +197,9 @@ Base class of every element (a node of a slide's tree).
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -213,12 +219,37 @@ What one step changes on one target: element props, or a param's value.
 | `target` | Element or Param | required |  | What is changed. |
 | `props` | dict | required |  | Element prop -> value, or `{"value": v}` for a param. |
 
+### `Effect`
+
+*class in `stagekit.document`*
+
+```python
+Effect(target, kind, effect, side=None)
+```
+
+An effect of a step on one element: an enter, an exit or an emphasis.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `target` | Element | required |  | The element (not a Connector). |
+| `kind` | {"enter", "exit", "emphasis"} | required | `"enter"`, `"exit"`, `"emphasis"` | What the effect does to the element's presence: shows it, hides it, or neither. |
+| `effect` | {"fade", "fly", "zoom", "wipe", "pulse", "flash"} | required | `"fade"`, `"fly"`, `"zoom"`, `"wipe"`, `"pulse"`, `"flash"` | `fade`, `fly`, `zoom`, `wipe` for enter and exit; `pulse`, `flash` for emphasis. |
+| `side` | {"left", "right", "top", "bottom"}, optional | `null` | `"left"`, `"right"`, `"top"`, `"bottom"` | For `fly` (default `"bottom"`) and `wipe` (default `"left"`) only. |
+
+Example:
+
+```python
+>>> from stagekit import Text
+>>> Effect(Text("a", name="a"), "enter", "wipe").side
+'left'
+```
+
 ### `Slide`
 
 *class in `stagekit.document`*
 
 ```python
-Slide(title='', notes='', transition='fade', name=None, params=None)
+Slide(title='', notes='', transition='fade', name=None, params=None, advance=None, time=None)
 ```
 
 One slide: a title, notes, a tree of elements and steps.
@@ -230,6 +261,8 @@ One slide: a title, notes, a tree of elements and steps.
 | `transition` | {"none", "fade", "slide", "morph"}, optional | `"fade"` | `"none"`, `"fade"`, `"slide"`, `"morph"` | How the deck enters this slide (from either direction). |
 | `name` | str, optional | `null` |  | Slide name (default `slide-<n>`). Usable in the URL hash. |
 | `params` | dict, optional | `null` |  | Param (or param name) -> value set when the slide is entered, before its steps. |
+| `advance` | float, optional | `null` |  | Seconds after the slide's last stop has finished playing (or after arriving on it) at which the deck goes on to the next slide by itself; default: wait for a click. |
+| `time` | float, optional | `null` |  | Planned seconds on this slide; the presenter view compares the time spent with it. |
 
 Methods and properties:
 
@@ -237,14 +270,14 @@ Methods and properties:
 - `.check_names()`: Raise `ValueError` if an element appears twice or two elements share a name.
 - `.elements() -> Iterator[Element]`: Every element of the slide (root included), depth first.
 - `.known_params() -> dict[str, Param]`: Params reachable from this slide's deck (or this slide when it has no deck), by name.
-- `.step(*patches, duration=0.6, ease='inOut', **params) -> Step`: Add a step: element patches and param values applied together.
+- `.step(*patches, duration=0.6, ease='inOut', trigger='click', delay=0.0, **params) -> Step`: Add a step: element patches, element effects and param values applied together.
 
 Example:
 
 ```python
 >>> from stagekit import Deck, Text
 >>> deck = Deck("Talk")
->>> s = deck.slide("Intro")
+>>> s = deck.slide("Intro", time=60)
 >>> _ = s.add(Text("Hello", name="hello"))
 >>> _ = s.step(s["hello"].set(opacity=0.5))
 ```
@@ -254,16 +287,133 @@ Example:
 *class in `stagekit.document`*
 
 ```python
-Step(patches, duration=0.6, ease='inOut')
+Step(patches, duration=0.6, ease='inOut', trigger='click', delay=0.0)
 ```
 
-One click of a slide: patches applied together, tweened over `duration` seconds.
+One step of a slide: patches and effects applied together, tweened over `duration` seconds.
 
 | parameter | type | default | choices | description |
 |---|---|---|---|---|
-| `patches` | list of Patch | required |  | Element and param patches, in order. |
+| `patches` | list of Patch or Effect | required |  | Element and param patches and element effects, in order. |
 | `duration` | float, optional | `0.6` |  | Seconds. |
 | `ease` | {"linear", "in", "out", "inOut"}, optional | `"inOut"` | `"linear"`, `"in"`, `"out"`, `"inOut"` | Easing curve. |
+| `trigger` | {"click", "with", "after"}, optional | `"click"` | `"click"`, `"with"`, `"after"` | `click`: waits for the next click; `with`: starts when the previous step starts; `after`: starts when the previous step ends. |
+| `delay` | float, optional | `0.0` |  | Seconds added to the start (after the click, or after the start or end of the previous step). |
+
+Methods and properties:
+
+- `.effects` (property): The effects of the step, in order.
+
+### `stagekit.document.slide_stops`
+
+*function in `stagekit.document`*
+
+```python
+stagekit.document.slide_stops(slide) -> list[list[int]]
+```
+
+The stops of a slide: for each stop, the 0-based indices of its steps.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `slide` | Slide or dict | required |  | A slide, or a slide of a document (its `steps` read `trigger`, default `"click"`). |
+
+Example:
+
+```python
+>>> after, click, with_ = {"duration": 1, "trigger": "after"}, {"duration": 1}, {"duration": 1, "trigger": "with"}
+>>> slide_stops({"steps": [after, click, with_]})
+[[0], [1, 2]]
+>>> slide_stops({"steps": [{"duration": 1}, {"duration": 1}]})
+[[], [0], [1]]
+```
+
+### `stagekit.document.last_stop`
+
+*function in `stagekit.document`*
+
+```python
+stagekit.document.last_stop(slide) -> int
+```
+
+The last position of a slide: its number of click steps (`len(steps)` when every step is a click step).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `slide` | Slide \| dict | required |  |  |
+
+Example:
+
+```python
+>>> last_stop({"steps": [{"duration": 1}, {"duration": 1, "trigger": "with"}]})
+1
+```
+
+### `stagekit.document.stop_steps`
+
+*function in `stagekit.document`*
+
+```python
+stagekit.document.stop_steps(slide, stop) -> int
+```
+
+How many steps are applied at position `stop` (the state of the slide is `state(stop_steps)`).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `slide` | Slide \| dict | required |  |  |
+| `stop` | int | required |  |  |
+
+Example:
+
+```python
+>>> stop_steps({"steps": [{"duration": 1, "trigger": "with"}, {"duration": 1}, {"duration": 1}]}, 1)
+2
+```
+
+### `stagekit.document.stop_schedule`
+
+*function in `stagekit.document`*
+
+```python
+stagekit.document.stop_schedule(steps) -> list[tuple[float, float]]
+```
+
+Start and end of each step of one stop, in seconds from the start of the stop.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `steps` | list | required |  | The steps of one stop, in order: Steps, wire steps, or `(trigger, delay, duration)` tuples. |
+
+Example:
+
+```python
+>>> stop_schedule([("click", 0.0, 1.0), ("with", 0.5, 1.0), ("after", 0.0, 2.0)])
+[(0.0, 1.0), (0.5, 1.5), (1.5, 3.5)]
+```
+
+### `stagekit.document.hidden_elements`
+
+*function in `stagekit.document`*
+
+```python
+stagekit.document.hidden_elements(slide, steps) -> list[str]
+```
+
+Names of the elements of a document slide that effects hide after `steps` steps (`state(steps)`).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `slide` | dict | required |  |  |
+| `steps` | int | required |  |  |
+
+Example:
+
+```python
+>>> slide = {"steps": [{"duration": 1, "effects": [{"element": "a", "kind": "enter"}]}]}
+>>> hidden_elements(slide, 0), hidden_elements(slide, 1)
+(['a'], [])
+```
 
 ## Elements
 
@@ -285,12 +435,15 @@ Source code, syntax highlighted.
 | `size` | number or null | `null` |  | Font size in logical px (default: theme `code-size`). |
 | `line_numbers` | boolean | `false` |  | Show line numbers. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -319,12 +472,15 @@ Children stacked top to bottom (see `Row` for the parameters).
 | `weights` | number[] or null | `null` |  | Relative heights, one per child. |
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | `"start"`, `"center"`, `"end"`, `"stretch"` | Horizontal alignment of children (see `Row`). |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -361,6 +517,9 @@ A line or arrow between two anchors on the same slide; drawn over the slide, tak
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: Not for a Connector: it takes no effects (`TypeError`); step its `color` or `opacity` instead.
+- `.enter(effect='fade', side=None) -> Effect`: Not for a Connector: it takes no effects (`TypeError`). Give it `opacity=0` and a step `connector.set(opacity=1)`, or draw an `Arrow`, which takes effects.
+- `.exit(effect='fade', side=None) -> Effect`: Not for a Connector: it takes no effects (`TypeError`); step its `opacity` to 0 instead.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -388,12 +547,15 @@ Widgets for parameters: slider, toggle, select, and play/pause with a scrubber f
 | `*params` | Param |  |  | The params shown, in order: a slider for `Slider`, a checkbox for `Toggle`, a dropdown for `Select`, a play button and a scrubber for `Time`. |
 | `direction` | one of "column", "row" | `"column"` | `"column"`, `"row"` | Widgets stacked or side by side. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -422,12 +584,15 @@ A user-supplied ES module that renders into a box.
 | `data` | object | `{}` |  | JSON data the module reads with `model.get`. |
 | `params` | param name[] | `[]` |  | Params the module may read and set. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -450,12 +615,15 @@ LaTeX with named terms `{{H}}` (or `{{H:H_0}}` to show other LaTeX for the term 
 | `size` | number or null | `null` |  | Font size in logical px (default: theme `font-size`). |
 | `display` | boolean | `true` |  | Display style (centred block) or inline style. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -486,12 +654,15 @@ Children in a grid, row by row.
 | `weights` | number[] or null | `null` |  | Relative column widths, one per column. |
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | `"start"`, `"center"`, `"end"`, `"stretch"` | Vertical alignment of children in their cells (see `Row`). |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -520,12 +691,15 @@ A raster or vector image.
 | `alt` | string | `""` |  | Alternative text. |
 | `embed` | bool, optional | `true` |  | Embed a local file in the document (default) or keep its path as a relative URL. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -554,12 +728,16 @@ A 2D plot of series, with an optional cursor bound to a parameter.
 | `cursor_series` | str, optional | `null` |  | Name of the series on which the cursor draws a dot. It may name a series of a computed value: then it is checked when the plot is baked (live: the runtime warns). Unnamed series are `series-<n>`, and `d<i>-series-<n>` inside the result of item `i` (from 0) when that item is computed; name them with `Series(..., name=...)`. |
 | `legend` | boolean | `false` |  | Show a legend of the labelled series. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
 
@@ -590,12 +768,15 @@ Children side by side, left to right.
 | `weights` | number[] or null | `null` |  | Relative widths, one per child. |
 | `align` | one of "start", "center", "end", "stretch" | `"stretch"` | `"start"`, `"center"`, `"end"`, `"stretch"` | Vertical alignment of children: `stretch` fills the row's height; the others place each child at its content height (at least its content: never smaller). Viewers, plots, custom elements and layouts always fill the height. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -658,12 +839,15 @@ Children overlaid in the same box, first child at the back.
 |---|---|---|---|---|
 | `*children` | Element |  |  | The elements overlaid; each gets the whole box, later ones are drawn on top. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -693,12 +877,15 @@ An SVG figure. Ids inside it are prefixed on load so two figures never clash.
 | `hide` | string[] | `[]` |  | Inner ids: made visible (even if the file hides them), hidden, or drawn at theme `dim-opacity`. `hide` wins over `show`. Settable by steps. |
 | `dim` | string[] | `[]` |  | Inner ids: made visible (even if the file hides them), hidden, or drawn at theme `dim-opacity`. `hide` wins over `show`. Settable by steps. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -729,12 +916,15 @@ A table of numbers and text.
 | `size` | number or null | `null` |  | Font size in logical px. |
 | `highlight` | integer[] | `[]` |  | Highlighted row indices (0-based, header excluded). Settable by steps. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -764,12 +954,15 @@ Markdown or plain text.
 | `align` | one of "left", "center", "right" | `"left"` | `"left"`, `"center"`, `"right"` | Horizontal alignment. |
 | `color` | colour '#rrggbb' or null | `null` |  | Text colour (default: theme `fg`). |
 | `name` | optional | `null` |  | Common element props. |
-| `at` | [x, y, w, h] or null | `null` |  | Common element props. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | Common element props. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Common element props. |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | Common element props. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -803,12 +996,15 @@ A video; steps move between cue times.
 | `controls` | boolean | `false` |  | HTML video flags (ignored for playback while `cues` drive the video). |
 | `embed` | bool, optional | `true` |  | Embed a local file (default) or keep its path as a relative URL. |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
 - `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
@@ -838,12 +1034,16 @@ A 3D scene: geometry, rigid bodies, labels; an orbit camera; z up.
 | `mesh_edges` | bool, optional | `false` |  | Also draw every polygon edge thin (conversion option). |
 | `scale` | float, optional | `1.0` |  | Magnify rigid displacements from the rest pose (conversion option). |
 | `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
-| `at` | [x, y, w, h] or null | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | [x, y, w, h] on the logical canvas: taken out of the layout and placed there; null = layout. |
 | `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
 | `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
 
 Methods and properties:
 
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
 - `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
 - `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
 
@@ -854,6 +1054,409 @@ Example:
 >>> v = Viewer(square, view="top", name="plan")
 >>> v.set(camera={"zoom": 2}).props
 {'camera': {'zoom': 2.0}}
+```
+
+### `Shape`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Shape(kind, points=None, text='', *, at=None, fill=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, radius=0.0, head=None, direction='down', target=None, around=None, pad=8.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+A drawn shape: a box kind (rect, ellipse, brace) or a canvas kind (line, arrow, polygon, callout, highlight).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `kind` | one of "rect", "ellipse", "brace", "line", "arrow", "polygon", "callout", "highlight" | required | `"rect"`, `"ellipse"`, `"brace"`, `"line"`, `"arrow"`, `"polygon"`, `"callout"`, `"highlight"` | What is drawn. |
+| `points` | list of (x, y) in canvas px, or an [P, 2] array (or a Track over [S, P, 2], or a computed value) | `null` |  | Line, arrow, polygon: the points in canvas px. |
+| `text` | string (or a Param, Track or computed value) | `""` |  | Rect, ellipse, brace, callout: Markdown with inline math, centred in the box. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | Box kinds: the box (default: a layout slot); callout: the box of its text (required). |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour `#rrggbb` or `#rrggbbaa` (default: none): rect, ellipse, polygon, callout, highlight. |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour (default: theme `fg`; a highlight: `accent`). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px (default: theme `line-width`). |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (or of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1: animate it from 0 to 1 to draw the shape on. |
+| `radius` | number | `0.0` |  | Rect, callout, highlight: corner radius in logical px. |
+| `head` | one of "end", "start", "both", "none" | `null` | `"end"`, `"start"`, `"both"`, `"none"` | Line, arrow: arrow heads (default `"end"` for an arrow, `"none"` for a line). |
+| `direction` | one of "down", "up", "left", "right" | `"down"` | `"down"`, `"up"`, `"left"`, `"right"` | Brace: where its tip points. |
+| `target` | Element, name, (element, part), Anchor, or (x, y) in canvas px | `null` |  | Callout: what its leader points at: an element, a name, `(element, part)`, an anchor dict or a point `(x, y)` in canvas px. |
+| `around` | Element, name, (element, part) or Anchor | `null` |  | Highlight: the element (`name` or `(element, part)`) whose box it frames, following it when it moves. |
+| `pad` | number | `8.0` |  | Highlight: gap in logical px between the box it frames and the frame. |
+| `size` | number or null | `null` |  | Font size of the text in logical px (default: theme `font-size`). |
+| `color` | colour '#rrggbb' or null | `null` |  | Text colour (default: theme `fg`). |
+| `name` | optional | `null` |  | Common element props. |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Common element props. |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | Common element props. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> arrow = Shape("arrow", points=[(100, 700), (400, 500)], progress=0, name="push")
+>>> arrow.props["points"], arrow.props["head"]
+([100.0, 700.0, 400.0, 500.0], 'end')
+>>> arrow.set(progress=1).props
+{'progress': 1.0}
+```
+
+### `Box`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Box(text='', *, at=None, radius=0.0, fill=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+A rectangle (kind `rect`) filling its box: a layout slot, or `at`; optionally with centred text.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `text` | string (or a Param, Track or computed value) | `""` |  | Markdown with inline math, centred in the box. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | The box in canvas px (default: a layout slot). |
+| `radius` | number | `0.0` |  | Corner radius in logical px. |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `size` | number or null | `null` |  | Font size of the text in logical px; null = theme font-size. |
+| `color` | colour '#rrggbb' or null | `null` |  | Text colour; null = theme fg. |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> b = Box("**load path**", at=[100, 120, 300, 120], radius=12, fill="#f0f0f0", name="b")
+>>> b.props["kind"], b.props["at"]
+('rect', [100.0, 120.0, 300.0, 120.0])
+```
+
+### `Ellipse`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Ellipse(text='', *, at=None, fill=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+An ellipse (kind `ellipse`) filling its box: a layout slot, or `at`; optionally with centred text.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `text` | string (or a Param, Track or computed value) | `""` |  | Markdown with inline math, centred in the rectangle inscribed in the ellipse. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | The box in canvas px (default: a layout slot). |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `size` | number or null | `null` |  | Font size of the text in logical px; null = theme font-size. |
+| `color` | colour '#rrggbb' or null | `null` |  | Text colour; null = theme fg. |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> Ellipse("$A$", at=[700, 300, 160, 160], name="node").props["kind"]
+'ellipse'
+```
+
+### `Brace`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Brace(text='', *, direction='down', at=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+A curly brace (kind `brace`) filling its box, with an optional label beyond its tip.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `text` | string (or a Param, Track or computed value) | `""` |  | Markdown with inline math, centred beyond the tip. |
+| `direction` | one of "down", "up", "left", "right" | `"down"` | `"down"`, `"up"`, `"left"`, `"right"` | Where the tip points: `"down"` for a brace under a formula with its label below. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | The box in canvas px (default: a layout slot). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `size` | number or null | `null` |  | Font size of the text in logical px; null = theme font-size. |
+| `color` | colour '#rrggbb' or null | `null` |  | Text colour; null = theme fg. |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> Brace("$n$ blocks", direction="down", at=[200, 400, 600, 100]).props["direction"]
+'down'
+```
+
+### `Line`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Line(points, *, head='none', stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, name=None, visible=True, opacity=1.0)
+```
+
+A polyline (kind `line`) through points in canvas px, drawn over the slide; takes no layout space.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `points` | list of (x, y) in canvas px, or an [P, 2] array (or a Track over [S, P, 2], or a computed value) | required |  | At least 2 points in canvas px (origin top left, y down); a Track over `[S, P, 2]` arrays moves them. |
+| `head` | one of "end", "start", "both", "none" | `"none"` | `"end"`, `"start"`, `"both"`, `"none"` | Arrow heads. |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> Line([(100, 800), (1500, 800)], dashed=True).props["points"]
+[100.0, 800.0, 1500.0, 800.0]
+```
+
+### `Arrow`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Arrow(points, *, head='end', stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, name=None, visible=True, opacity=1.0)
+```
+
+An arrow (kind `arrow`) through points in canvas px, drawn over the slide; takes no layout space.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `points` | list of (x, y) in canvas px, or an [P, 2] array (or a Track over [S, P, 2], or a computed value) | required |  | At least 2 points in canvas px (origin top left, y down); the head is at the last one. |
+| `head` | one of "end", "start", "both", "none" | `"end"` | `"end"`, `"start"`, `"both"`, `"none"` | Arrow heads. |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> a = Arrow([(200, 600), (520, 420)], progress=0, name="thrust")
+>>> a.set(progress=1).props
+{'progress': 1.0}
+```
+
+### `Polygon`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Polygon(points, *, fill=None, stroke=None, stroke_width=None, dashed=False, rotation=0.0, progress=1.0, name=None, visible=True, opacity=1.0)
+```
+
+A closed polygon (kind `polygon`) through points in canvas px, drawn over the slide; takes no layout space.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `points` | list of (x, y) in canvas px, or an [P, 2] array (or a Track over [S, P, 2], or a computed value) | required |  | At least 3 corners in canvas px (origin top left, y down). |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `rotation` | number (or a Param, Track or computed value) | `0.0` |  | Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box). |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> Polygon([(0, 0), (100, 0), (50, 80)], fill="#00000020").props["fill"]
+'#00000020'
+```
+
+### `Callout`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Callout(text, target, *, at=None, radius=0.0, fill=None, stroke=None, stroke_width=None, dashed=False, progress=1.0, size=None, color=None, name=None, visible=True, opacity=1.0)
+```
+
+A text box at `at` with a leader line to a target (kind `callout`); takes no layout space.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `text` | string (or a Param, Track or computed value) | required |  | Markdown with inline math, centred in the box. |
+| `target` | Element, name, (element, part), Anchor, or (x, y) in canvas px | required |  | An element, an element name, `(element, part)` (a Code line, an Svg id, an Equation term, a Viewer object or label name), an anchor dict `{"element", "part", "point", "side"}`, or a point `(x, y)` in canvas px. |
+| `at` | [x, y, w, h] or null (or a Param, Track or computed value) | `null` |  | The box of the text in canvas px (required). |
+| `radius` | number | `0.0` |  | Corner radius of the box in logical px. |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `size` | number or null | `null` |  | Font size of the text in logical px; null = theme font-size. |
+| `color` | colour '#rrggbb' or null | `null` |  | Text colour; null = theme fg. |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> eq = Equation(r"{{H}} = {{w}} L", name="eq")
+>>> c = Callout("horizontal thrust", target=(eq, "H"), at=[900, 120, 360, 90], name="note")
+>>> c.props["target"]["part"]
+'H'
+```
+
+### `Highlight`
+
+*class in `stagekit.elements`; element type `shape`*
+
+```python
+Highlight(around, *, pad=8.0, radius=0.0, fill=None, stroke=None, stroke_width=None, dashed=False, progress=1.0, name=None, visible=True, opacity=1.0)
+```
+
+A frame around an anchor's box (kind `highlight`) that follows it when it moves; takes no layout space.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `around` | Element, name, (element, part) or Anchor | required |  | An element, an element name, `(element, part)` (a Code line, an Svg id, an Equation term, a Viewer object or label name) or an anchor dict. |
+| `pad` | number | `8.0` |  | Gap in logical px between the box and the frame. |
+| `radius` | number | `0.0` |  | Corner radius of the frame in logical px. |
+| `fill` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight). |
+| `stroke` | colour '#rrggbb' or null (or a Param, Track or computed value) | `null` |  | Outline colour; null = theme fg (a highlight: theme accent). |
+| `stroke_width` | number or null (or a Param, Track or computed value) | `null` |  | Outline width in logical px; null = theme line-width. |
+| `dashed` | boolean | `false` |  | Dashed outline. |
+| `progress` | number (or a Param, Track or computed value) | `1.0` |  | Fraction of the outline drawn, 0..1 (a callout: of its leader). |
+| `name` | str \| None | `null` |  | Unique name on the slide. Default: generated when the document is built (`"<type>-<n>"`, unique in the document). |
+| `visible` | boolean (or a Param, Track or computed value) | `true` |  | Drawn or not (a hidden element keeps its layout space). |
+| `opacity` | number (or a Param, Track or computed value) | `1.0` |  | 0..1. |
+
+Methods and properties:
+
+- `.emphasize(effect='pulse') -> Effect`: An effect for `Slide.step` that draws attention to this element without changing the state.
+- `.enter(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that brings this element in.
+- `.exit(effect='fade', side=None) -> Effect`: An effect for `Slide.step` that takes this element out: its `enter` played backwards.
+- `.kind` (property): The kind of shape.
+- `.on_canvas` (property): True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates.
+- `.params() -> list[Param]`: Params this element (not its children) refers to.
+- `.set(**props) -> Patch`: A patch for `Slide.step` that sets props of this element.
+- `.walk() -> Iterator[Element]`: This element and its descendants, depth first, in document order.
+
+Example:
+
+```python
+>>> code = Code("a = 1\nb = a + 1", name="src")
+>>> Highlight((code, 2), pad=4, name="hl").props["around"]["part"]
+'2'
 ```
 
 ## Parameters, tracks and computed values
@@ -945,6 +1548,8 @@ One of a list of options (strings or numbers).
 
 Methods and properties:
 
+- `.check_value(value) -> str | float`: Return `value` normalised, or raise `ValueError` saying what is valid.
+- `.coordinate(value) -> float`: Position of `value` on the axis that tracks of this param are sampled along.
 - `.set(value) -> Patch`: A patch for `Slide.step` that moves this param to `value`.
 
 Example:
@@ -976,6 +1581,7 @@ A number between `min` and `max`.
 
 Methods and properties:
 
+- `.check_value(value) -> float`: Return `value` normalised, or raise `ValueError` saying what is valid.
 - `.coordinate(value) -> float`: Position of `value` on the axis that tracks of this param are sampled along.
 - `.set(value) -> Patch`: A patch for `Slide.step` that moves this param to `value`.
 
@@ -1008,6 +1614,7 @@ A time line in frames: `value` runs from 0 to `frames - 1`; Controls show play/p
 
 Methods and properties:
 
+- `.check_value(value) -> float`: Return `value` normalised, or raise `ValueError` saying what is valid.
 - `.coordinate(value) -> float`: Position of `value` on the axis that tracks of this param are sampled along.
 - `.duration` (property): Seconds to play from frame 0 to the last frame.
 - `.end` (property): The last frame, `frames - 1`.
@@ -1039,6 +1646,8 @@ A boolean.
 
 Methods and properties:
 
+- `.check_value(value) -> bool`: Return `value` normalised, or raise `ValueError` saying what is valid.
+- `.coordinate(value) -> float`: Position of `value` on the axis that tracks of this param are sampled along.
 - `.set(value) -> Patch`: A patch for `Slide.step` that moves this param to `value`.
 
 Example:
@@ -1079,9 +1688,7 @@ Example:
 2.5
 ```
 
-<a id="computed-function"></a>
-
-### `computed`
+### `computed` {#computed-function}
 
 *function in `stagekit.params`*
 
@@ -1207,6 +1814,150 @@ Example:
 >>> _ = _CONVERTERS.pop()
 ```
 
+### `stagekit.scene.mesh_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.mesh_object(name, positions, triangles, *, triangle_faces=None, edges=None, mesh_edges=None, color=None, edge_color=None, colors=None, scalars=None, visible=True, opacity=1.0) -> dict
+```
+
+A triangle mesh with feature edges.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  | Object name, unique within the viewer. |
+| `positions` | array_like | required |  | `[V, 3]` vertex positions (stored as float32), or a Track `[S, V, 3]`. |
+| `triangles` | array_like | required |  | `[T, 3]` vertex indices (uint32). |
+| `triangle_faces` | array_like, optional | `null` |  | `[T]` polygon index of each triangle. |
+| `edges` | array_like, optional | `null` |  | `[E, 2]` vertex index pairs: visible feature edges, and all polygon edges. |
+| `mesh_edges` | array_like, optional | `null` |  | `[E, 2]` vertex index pairs: visible feature edges, and all polygon edges. |
+| `color` | colour, optional | `null` |  | Face and edge colour. |
+| `edge_color` | colour, optional | `null` |  | Face and edge colour. |
+| `colors` | dict, optional | `null` |  | `{"on": "vertex" \| "face", "values": uint8 [K, 3]}`. |
+| `scalars` | dict, optional | `null` |  | `{"on", "values": float32 [K], "colormap": "sequential" \| "diverging", "range": [lo, hi]}`. |
+| `visible` | bool, optional | `true` |  |  |
+| `opacity` | float, optional | `1.0` |  |  |
+
+Example:
+
+```python
+>>> m = mesh_object("tri", [[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]])
+>>> m["positions"].dtype, m["triangles"].dtype
+(dtype('float32'), dtype('uint32'))
+```
+
+### `stagekit.scene.lines_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.lines_object(name, positions, segments, *, color=None, width=1.5, dashed=False, visible=True, opacity=1.0) -> dict
+```
+
+Line segments (polylines are consecutive segments).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  |  |
+| `positions` | Any | required |  |  |
+| `segments` | Any | required |  |  |
+| `color` | Any | `null` |  |  |
+| `width` | float | `1.5` |  |  |
+| `dashed` | bool | `false` |  |  |
+| `visible` | bool | `true` |  |  |
+| `opacity` | float | `1.0` |  |  |
+
+Example:
+
+```python
+>>> lines_object("axis", [[0, 0, 0], [1, 0, 0]], [[0, 1]])["segments"].shape
+(1, 2)
+```
+
+### `stagekit.scene.points_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.points_object(name, positions, *, color=None, size=6.0, colors=None, visible=True, opacity=1.0) -> dict
+```
+
+Points drawn as screen-size dots.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  |  |
+| `positions` | Any | required |  |  |
+| `color` | Any | `null` |  |  |
+| `size` | float | `6.0` |  |  |
+| `colors` | Any | `null` |  |  |
+| `visible` | bool | `true` |  |  |
+| `opacity` | float | `1.0` |  |  |
+
+### `stagekit.scene.arrows_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.arrows_object(name, origins, vectors, *, color=None, scale=1.0, width=2.0, head_size=12.0, visible=True, opacity=1.0) -> dict
+```
+
+Arrows for forces and displacements.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  |  |
+| `origins` | Any | required |  |  |
+| `vectors` | Any | required |  |  |
+| `color` | Any | `null` |  |  |
+| `scale` | float | `1.0` |  |  |
+| `width` | float | `2.0` |  |  |
+| `head_size` | float | `12.0` |  |  |
+| `visible` | bool | `true` |  |  |
+| `opacity` | float | `1.0` |  |  |
+
+### `stagekit.scene.label_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.label_object(name, position, text, *, color=None, size=None, align='center', offset=(0.0, 0.0), visible=True, opacity=1.0) -> dict
+```
+
+A text label at a 3D anchor (HTML overlaid on the canvas).
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  |  |
+| `position` | Any | required |  |  |
+| `text` | str | required |  |  |
+| `color` | Any | `null` |  |  |
+| `size` | float \| None | `null` |  |  |
+| `align` | str | `"center"` |  |  |
+| `offset` | tuple[float, float] | `[0.0, 0.0]` |  |  |
+| `visible` | bool | `true` |  |  |
+| `opacity` | float | `1.0` |  |  |
+
+### `stagekit.scene.bodies_object`
+
+*function in `stagekit.scene.objects`*
+
+```python
+stagekit.scene.bodies_object(name, bodies, poses=None, *, color=None, visible=True, opacity=1.0) -> dict
+```
+
+A rigid-body container: N bodies sent once, then moved by poses.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `name` | str | required |  | Container name. |
+| `bodies` | list | required |  | `N` items, each `{"name": str, "objects": [scene objects]}` or a list of scene objects (named `"body<i>"`). Body geometry is in rest coordinates. |
+| `poses` | array_like or Track, optional | `null` |  | `[N, 4, 4]` row-major matrices mapping rest to world coordinates, or a Track with values `[S, N, 4, 4]`. `None` = identity. |
+| `color` | Any | `null` |  |  |
+| `visible` | bool | `true` |  |  |
+| `opacity` | float | `1.0` |  |  |
+
 ## Output and checks
 
 ### `show`
@@ -1252,7 +2003,7 @@ Check a deck: static problems and, unless `browser=False`, headless reports of e
 | `bake` | dict, optional | `null` |  | Param name -> samples: check the baked static page instead of a live server (default: the deck's own `bake`). |
 | `object` | str, optional | `null` |  | Name of the deck in a script. |
 | `timeout` | float, optional | `30.0` |  | Seconds to wait for each slide to be ready. |
-| `thresholds` | dict, optional | `null` |  | Overrides of `THRESHOLDS`. |
+| `thresholds` | dict, optional | `null` |  | Overrides of `THRESHOLDS`. Under a software WebGL renderer (SwiftShader, which headless Chrome uses on most machines) frame time is judged only when `max_frame_ms` is given here. |
 
 Example:
 
@@ -1269,21 +2020,22 @@ Example:
 *function in `stagekit.export.shot`*
 
 ```python
-shot(source, slide=1, step=0, out='shot.png', scale=1.0, *, bake=None, object=None, timeout=30.0) -> dict
+shot(source, slide=1, step=0, out='shot.png', scale=1.0, *, bake=None, object=None, timeout=30.0, presenter=False) -> dict
 ```
 
-Screenshot one slide and step at the document's logical size.
+Screenshot one slide and position at the document's logical size (or the presenter view there).
 
 | parameter | type | default | choices | description |
 |---|---|---|---|---|
 | `source` | Deck or App or path or str | required |  | What to shoot (see the module docstring). |
 | `slide` | int or str, optional | `1` |  | 1-based slide index or slide name. |
-| `step` | int, optional | `0` |  | Steps applied (0 = before the first step). |
+| `step` | int, optional | `0` |  | The position: stops completed (0 = before the first click step; equal to the steps applied when every step is a click step). |
 | `out` | path, optional | `"shot.png"` |  | The PNG to write. |
 | `scale` | float, optional | `1.0` |  | Device pixels per logical px (2 doubles the resolution). |
 | `bake` | dict, optional | `null` |  | Param name -> samples for `$live` values. |
 | `object` | str, optional | `null` |  | Name of the deck in a script. |
 | `timeout` | float, optional | `30.0` |  | Seconds to wait for Chrome and for the slide to be ready. |
+| `presenter` | bool, optional | `false` |  | Picture the presenter view (`?notes=1`) at that position instead, at the same size: the pictures of the current and the next state, the notes, the counters (the clocks read 0). |
 
 Example:
 
@@ -1303,7 +2055,7 @@ Example:
 sheet(source, out, *, columns=4, width=400, scale=1.0, bake=None, object=None, timeout=30.0) -> Path
 ```
 
-A contact sheet PNG of every slide and step, labelled `<slide>.<step>` and the slide title.
+A contact sheet PNG of every slide and position, labelled `<slide>.<position>` and the slide title.
 
 | parameter | type | default | choices | description |
 |---|---|---|---|---|
@@ -1315,6 +2067,104 @@ A contact sheet PNG of every slide and step, labelled `<slide>.<step>` and the s
 | `bake` | optional | `null` |  | See `shot`. |
 | `object` | optional | `null` |  | See `shot`. |
 | `timeout` | optional | `30.0` |  | See `shot`. |
+
+### `pdf`
+
+*function in `stagekit.export.pdf`*
+
+```python
+pdf(source, path, steps='all', scale=1.0, *, bake=None, object=None, timeout=30.0) -> Path
+```
+
+Write a PDF of a deck: one page per position (or per slide), page size = canvas, text kept as text.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `source` | Deck or App or path or str | required |  | A deck, a deck script `.py`, a document `.json`, a page `.html`, a folder export or the `http(s)://` URL of a live server (as for `shot`). |
+| `path` | path | required |  | The `.pdf` to write. |
+| `steps` | {"all", "last"}, optional | `"all"` | `"all"`, `"last"` | `all`: a page for every position of every slide (stops completed, `0..N`); `last`: a page for the last position of each slide. |
+| `scale` | float, optional | `1.0` |  | Device pixels per logical px for what is drawn in pixels (viewers, canvases, videos); text, SVG, plots and shapes stay vectors whatever it is. |
+| `bake` | dict, optional | `null` |  | Param name -> samples for `$live` values (default: the deck's own `bake`). Without either, a deck with live values is served live and each position printed from shot mode. |
+| `object` | str, optional | `null` |  | Name of the deck in a script. |
+| `timeout` | float, optional | `30.0` |  | Seconds to wait for Chrome and for the pages to be ready. |
+
+Example:
+
+```python
+>>> from stagekit import Deck, Text
+>>> deck = Deck("Talk")
+>>> _ = deck.slide("Hello").add(Text("World"))
+>>> pdf(deck, "talk.pdf")  # doctest: +SKIP
+PosixPath('talk.pdf')
+```
+
+### `video` {#video-function}
+
+*function in `stagekit.export.video`*
+
+```python
+video(source, path=None, slide=None, start=None, end=None, fps=30, scale=1.0, hold=1.0, seconds=None, frames=None, *, bake=None, object=None, timeout=30.0) -> Path
+```
+
+Record a deck played on the capture clock as a video (`.mp4`, `.webm`, `.gif`) or PNG frames.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `source` | Deck or App or path or str | required |  | A deck, a deck script `.py`, a document `.json`, a page `.html`, a folder export or the `http(s)://` URL of a live server (as for `shot`). |
+| `path` | path, optional | `null` |  | The `.mp4`, `.webm` or `.gif` to write (optional when `frames` is given). |
+| `slide` | int or str, optional | `null` |  | Only this slide (1-based index or name), from its position 0 to its last. |
+| `start` | int or str or tuple, optional | `null` |  | The first and last position recorded: a slide (`3` or its name: its position 0 for `start`, its last for `end`) or `"3.1"` / `(3, 1)` (slide 3, position 1). Default: the whole deck. |
+| `end` | int or str or tuple, optional | `null` |  | The first and last position recorded: a slide (`3` or its name: its position 0 for `start`, its last for `end`) or `"3.1"` / `(3, 1)` (slide 3, position 1). Default: the whole deck. |
+| `fps` | float, optional | `30` |  | Frames per second. |
+| `scale` | float, optional | `1.0` |  | Device pixels per logical px (a 1600 x 900 canvas at 0.5 gives 800 x 450 frames). |
+| `hold` | float, optional | `1.0` |  | Seconds held at each position once it has finished playing (the first one included). |
+| `seconds` | float, optional | `null` |  | For a slide that plays a Time param: record at least this many seconds at each position, and start the Time playback of the Time params each slide entered uses (as their play buttons would). |
+| `frames` | path, optional | `null` |  | A folder receiving the frames as `frame-000001.png`, ... (needs no ffmpeg); the `frame-*.png` files of an earlier recording there are removed first. |
+| `bake` | dict, optional | `null` |  | Param name -> samples for `$live` values (default: the deck's own `bake`; without either, a deck with live values is served live and its values arrive in real time). |
+| `object` | str, optional | `null` |  | Name of the deck in a script. |
+| `timeout` | float, optional | `30.0` |  | Seconds to wait for Chrome, the page and each step of the capture clock. |
+
+Example:
+
+```python
+>>> from stagekit import Deck, Text
+>>> deck = Deck("Talk")
+>>> s = deck.slide("Hello")
+>>> _ = s.add(Text("World", name="w"))
+>>> _ = s.step(s["w"].set(opacity=0.2), duration=1.0)
+>>> video(deck, "talk.mp4", fps=30, hold=1.5)  # doctest: +SKIP
+PosixPath('talk.mp4')
+```
+
+### `pptx`
+
+*function in `stagekit.export.pptx`*
+
+```python
+pptx(source, path, steps='all', scale=2.0, *, bake=None, object=None, timeout=30.0) -> Path
+```
+
+Write a PowerPoint file: one full-bleed picture per position (or per slide), notes as speaker notes.
+
+| parameter | type | default | choices | description |
+|---|---|---|---|---|
+| `source` | Deck or App or path or str | required |  | A deck, a deck script `.py`, a document `.json`, a page `.html`, a folder export or the `http(s)://` URL of a live server (as for `shot`). |
+| `path` | path | required |  | The `.pptx` to write. |
+| `steps` | {"all", "last"}, optional | `"all"` | `"all"`, `"last"` | `all`: a picture for every position of every slide (stops completed, `0..N`); `last`: one for the last position of each slide. |
+| `scale` | float, optional | `2.0` |  | Device pixels per logical px of the pictures (2: a 1600 x 900 canvas gives 3200 x 1800). |
+| `bake` | dict, optional | `null` |  | Param name -> samples for `$live` values (default: the deck's own `bake`; without either, a deck with live values is served live). |
+| `object` | str, optional | `null` |  | Name of the deck in a script. |
+| `timeout` | float, optional | `30.0` |  | Seconds to wait for Chrome and for each position to be ready. |
+
+Example:
+
+```python
+>>> from stagekit import Deck, Text
+>>> deck = Deck("Talk")
+>>> _ = deck.slide("Hello", notes="Say hello.").add(Text("World"))
+>>> pptx(deck, "talk.pptx")  # doctest: +SKIP
+PosixPath('talk.pptx')
+```
 
 ## Theme and schema
 

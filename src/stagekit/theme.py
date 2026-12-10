@@ -49,6 +49,10 @@ TOKEN_KINDS: dict[str, str] = {
     "series-4": "color",
     "series-5": "color",
     "series-6": "color",
+    "pointer-color": "color",
+    "pointer-size": "length",
+    "pen-color": "color",
+    "pen-width": "length",
 }
 
 TOKEN_DOCS: dict[str, str] = {
@@ -83,6 +87,10 @@ TOKEN_DOCS: dict[str, str] = {
     "series-4": "Plot series colour 4.",
     "series-5": "Plot series colour 5.",
     "series-6": "Plot series colour 6.",
+    "pointer-color": "Laser pointer dot (presenter tool, key l).",
+    "pointer-size": "Laser pointer dot diameter.",
+    "pen-color": "Pen strokes (presenter tool, key p).",
+    "pen-width": "Pen stroke width.",
 }
 
 _FONT_BODY = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
@@ -120,6 +128,10 @@ LIGHT: dict[str, Any] = {
     "series-4": "#cc79a7",
     "series-5": "#e69f00",
     "series-6": "#56b4e9",
+    "pointer-color": "#e0241b",
+    "pointer-size": 16,
+    "pen-color": "#e0241b",
+    "pen-width": 4,
 }
 
 DARK: dict[str, Any] = {

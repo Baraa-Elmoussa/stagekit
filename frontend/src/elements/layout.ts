@@ -3,6 +3,7 @@
 
 import { cloneVNode, defineComponent, h } from "vue";
 import type { Node } from "@/contract/types";
+import { isCanvasNode } from "@/contract/spec";
 import type { ElementContext } from "@/core/registry";
 import { elementProps } from "./common";
 
@@ -53,7 +54,7 @@ export const GridElement = defineComponent({
     return () => {
       const p = props.props;
       const columns = Math.max(1, p.columns);
-      const inFlow = props.node.children.filter((child) => child.type !== "connector" && !(child.props as { at: unknown }).at).length;
+      const inFlow = props.node.children.filter((child) => child.type !== "connector" && !isCanvasNode(child) && !(child.props as { at: unknown }).at).length;
       const rows = Math.max(1, Math.ceil(inFlow / columns));
       const template = Array.from({ length: columns }, (_, i) => `minmax(0, ${weightOf(p.weights, i)}fr)`).join(" ");
       const align = GRID_ALIGN[p.align] ?? "stretch";

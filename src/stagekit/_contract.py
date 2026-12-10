@@ -47,6 +47,30 @@ CODE_LANGUAGES = ("python", "javascript", "typescript", "json", "bash", "cpp", "
 SERIES_KINDS = ("line", "scatter", "area", "band")
 PROJECTIONS = ("orthographic", "perspective")
 
+# shapes (docs/contract.md section 6, "shape")
+BOX_SHAPE_KINDS = ("rect", "ellipse", "brace")
+"""Shape kinds that fill their box: a layout slot, or ``at``."""
+CANVAS_SHAPE_KINDS = ("line", "arrow", "polygon", "callout", "highlight")
+"""Shape kinds that take no layout space: drawn over the whole canvas in canvas coordinates."""
+SHAPE_KINDS = BOX_SHAPE_KINDS + CANVAS_SHAPE_KINDS
+ARROW_HEADS = ("end", "start", "both", "none")
+BRACE_DIRECTIONS = ("down", "up", "left", "right")
+SHAPE_TEXT_INSET = 0.3
+"""Text of a shape is laid out inset by this times its font size on every side."""
+
+# timing and effects (docs/contract.md section 5)
+TRIGGERS = ("click", "with", "after")
+EFFECT_KINDS = ("enter", "exit", "emphasis")
+ENTER_EFFECTS = ("fade", "fly", "zoom", "wipe")
+"""Effects of ``enter`` and ``exit`` (an exit is its enter played backwards)."""
+EMPHASIS_EFFECTS = ("pulse", "flash")
+EFFECTS = ENTER_EFFECTS + EMPHASIS_EFFECTS
+SIDES = ("left", "right", "top", "bottom")
+EFFECT_SIDES = {"fly": "bottom", "wipe": "left"}
+"""Effects that take a side, and the side Python uses when none is given."""
+PULSE_SCALE = 1.1
+"""Peak scale of the ``pulse`` emphasis."""
+
 # Named views: (azimuth, elevation) in degrees. z is up. The camera sits at
 # target + d * (cos(el) cos(az), cos(el) sin(az), sin(el)) and looks at target.
 VIEWS: dict[str, tuple[float, float]] = {
@@ -291,6 +315,23 @@ DEFS: dict[str, dict] = {
         },
         description="A vertical plot marker bound to a parameter (two-way).",
     ),
+    "Effect": obj(
+        {
+            "element": {**ref("Name"), "description": "The element (on the same slide)."},
+            "kind": {**enum(*EFFECT_KINDS), "description": "enter, exit or emphasis."},
+            "effect": {
+                **enum(*EFFECTS),
+                "description": "fade, fly, zoom, wipe (enter and exit); pulse, flash (emphasis).",
+            },
+            "side": {
+                **nullable(enum(*SIDES)),
+                "description": "fly: the side it comes from (enter) or goes to (exit); wipe: the side the "
+                "visible part grows from (enter) or shrinks to (exit); null for the other effects.",
+            },
+        },
+        description="An effect of one step on one element's wrapper (transform, opacity, clip-path).",
+    ),
+    "Trigger": enum(*TRIGGERS),
     "Ease": enum(*EASES),
     "Interp": enum(*INTERPS),
     "Transition": enum(*TRANSITIONS),

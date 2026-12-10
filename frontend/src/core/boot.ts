@@ -9,11 +9,13 @@ import type { StagekitDocument } from "@/contract/types";
 import { DOCUMENT_VERSION } from "@/contract/spec";
 import { DOCUMENT_PATH } from "@/contract/protocol";
 import { BufferCache } from "./buffers";
-import { parseHash, type DeckPosition } from "./deck";
-import { NotesView } from "./notes";
+import { installCaptureApi, useManualClock } from "./capture";
+import { lastStop, lastStops, parseHash, type DeckPosition } from "./deck";
+import { NotesView, presenterSession } from "./notes";
+import { announcePicture, followPicture } from "./presenter";
 import { PrintView } from "./print";
 import type { ReportLevel } from "./registry";
-import { finishShot, liveGate, REPORT_ELEMENT_ID, writeReport, type ReportEntry, type ShotReport } from "./shot";
+import { finishShot, LIVE_ANSWER_TIMEOUT, liveGate, REPORT_ELEMENT_ID, waitUntilShownDrawn, writeReport, type ReportEntry, type ShotReport } from "./shot";
 import type { SlideContext } from "./slide";
 import { Stage, type StageApi, type StageStatus } from "./stage";
 import { useParamStore, type ParamStore, type ParamValue } from "./store";
@@ -105,6 +107,30 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
   const shot = query.get("shot") === "1";
   const notes = query.get("notes") === "1";
   const print = query.get("print") === "1";
+  // a picture of the presenter view (presenter.ts): the deck as in shot mode, following its parent, no report
+  const picture = query.get("picture") === "1" && !shot && !notes && !print;
+  // the capture clock (docs/contract.md section 10): nothing reads real time; installed before anything moves
+  const capture = query.get("capture") === "1" && !shot && !notes && !print && !picture;
+  const captured = capture
+    ? installCaptureApi(useManualClock(), {
+        slides: () => doc.slides.map((s) => ({ name: s.name, last: lastStop(s) })),
+        position: () => stage?.position() ?? null,
+        press: (delta) => stage?.press(delta) ?? 0,
+        arrive: (slide, step, enter) => stage?.arrive(slide, step, enter) ?? Promise.resolve(),
+        wraps: () => stage?.wraps() ?? 0,
+        settled: () => stage?.settled() ?? Promise.resolve(),
+        idle: () => stage?.idle() ?? true,
+        playTime: () => stage?.playTime() ?? [],
+        flush: () => nextTick(),
+        drawn: () => (stage ? waitUntilShownDrawn(stage.contexts().values()) : Promise.resolve()),
+        // a live page: goto and advance resolve once the answers to the param values of now landed
+        live: async () => {
+          if (!transport?.pending()) return false;
+          await liveAnswers();
+          return true;
+        },
+      })
+    : null;
   const loaded = options.document ? { document: options.document, live: options.live ?? false } : await loadDocument();
   let doc = loaded.document;
   checkVersion(doc);
@@ -125,7 +151,43 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
   // a live page in shot mode reports once the live values are on screen (docs/contract.md section 10)
   const gate = shot && loaded.live && !notes && !print ? liveGate((level, message) => report(level, message)) : null;
 
+  /** Under the capture clock: wait until no live request is pending (at most LIVE_ANSWER_TIMEOUT), else report and throw. */
+  async function liveAnswers(): Promise<void> {
+    if (!transport) return;
+    try {
+      await transport.answered(LIVE_ANSWER_TIMEOUT);
+    } catch (error) {
+      const message = `${error instanceof Error ? error.message : String(error)}: live values are missing from this frame`;
+      report("error", message);
+      throw new Error(message);
+    }
+  }
+
   const onDrawn = (position: DeckPosition) => {
+    if (picture && stage) {
+      // the presenter view posts positions once the picture is fully drawn (fonts, images, viewers)
+      const api = stage;
+      void waitUntilShownDrawn(api.contexts().values()).then(() => announcePicture(api.position()));
+      return;
+    }
+    if (captured && stage) {
+      const contexts = stage.contexts();
+      void (async () => {
+        // a live page: ready waits for the answer to the first params message, as shot mode does
+        if (transport) {
+          try {
+            await liveAnswers();
+          } catch (error) {
+            captured.fail(error as Error);
+            return;
+          }
+          await nextTick();
+        }
+        await waitUntilShownDrawn(contexts.values());
+        captured.open();
+      })();
+      return;
+    }
     if (!shot || !stage) return;
     const context: SlideContext | undefined = stage.contexts().get(position.slide);
     if (!context) return;
@@ -138,9 +200,21 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
     })();
   };
 
+  // the presenter view keeps its clocks and rehearsal when a live page reloads it
+  const session = notes ? presenterSession() : null;
+
   function mount(): App {
     const app = notes
-      ? createApp({ render: () => h(NotesView, { doc, initial: parseHash(location.hash, doc.slides.map((s) => s.name), doc.slides.map((s) => s.steps.length)) }) })
+      ? createApp({
+          render: () =>
+            h(NotesView, {
+              doc,
+              initial: parseHash(location.hash, doc.slides.map((s) => s.name), lastStops(doc)),
+              session,
+              // shot mode (`?notes=1&shot=1`, `shot --presenter`): ready once both pictures are drawn
+              onPictured: shot ? () => (window.__stagekit_ready = true) : undefined,
+            }),
+        })
       : print
         ? createApp({ render: () => h(PrintView, { doc, buffers, report, onDrawn: () => (window.__stagekit_ready = true) }) })
         : createApp({
@@ -149,7 +223,8 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
                 doc,
                 store,
                 buffers,
-                shot,
+                shot: shot || picture,
+                capture,
                 report,
                 status,
                 api: (api: StageApi) => (stage = api),
@@ -163,12 +238,16 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
   }
 
   let app = mount();
+  if (picture) followPicture(() => doc, () => stage, () => (stage ? waitUntilShownDrawn(stage.contexts().values()) : Promise.resolve()));
 
   async function reload(): Promise<void> {
     const next = await fetchDocument();
     checkVersion(next);
     const nextBuffers = new BufferCache(next.buffers);
     await nextBuffers.load();
+    // what plays ends first: the kept values are the position's state (and what was set by hand),
+    // not values of the middle of a stop (docs/contract.md section 12)
+    stage?.finish();
     const kept = store.values();
     const kinds = Object.fromEntries(store.names().map((name) => [name, store.spec(name).kind]));
     const lives = transport?.liveValues() ?? {};
@@ -198,6 +277,23 @@ export async function boot(options: { document?: StagekitDocument; live?: boolea
     status.error = null;
     app = mount();
     transport?.restart([...liveParams(next.slides)]);
+  }
+
+  /** The presenter view of a live page: the script changed, show the new document (same clocks). */
+  async function reloadNotes(): Promise<void> {
+    const next = await fetchDocument();
+    checkVersion(next);
+    app.unmount();
+    doc = next;
+    app = mount();
+  }
+
+  if (loaded.live && notes) {
+    // listen only: the presenter view needs `reload`, not live values (the server computes nothing for it)
+    transport = createTransport(store, () => buffers, () => void reloadNotes().catch((error) => console.error(`[stagekit] reload failed: ${error instanceof Error ? error.message : String(error)}`)), {
+      listen: true,
+    });
+    transport.connect();
   }
 
   if (loaded.live && !notes && !print) {

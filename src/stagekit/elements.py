@@ -2,8 +2,10 @@
 
 Content: :class:`Text`, :class:`Svg`, :class:`Image`, :class:`Video`, :class:`Code`,
 :class:`Equation`, :class:`Table`, :class:`Viewer`, :class:`Plot` (with :class:`Series`),
-:class:`Controls`, :class:`Connector`, :class:`Custom`. Layouts: :class:`Row`, :class:`Column`,
-:class:`Grid`, :class:`Stack`.
+:class:`Controls`, :class:`Connector`, :class:`Custom`, :class:`Shape` (with the helpers
+:class:`Box`, :class:`Ellipse`, :class:`Brace`, :class:`Line`, :class:`Arrow`, :class:`Polygon`,
+:class:`Callout`, :class:`Highlight`). Layouts: :class:`Row`, :class:`Column`, :class:`Grid`,
+:class:`Stack`.
 
 Every element validates its props when it is constructed. The ``fields`` of each class are the
 contract: they generate the schema, the TypeScript types and the tables of ``docs/contract.md``.
@@ -21,10 +23,14 @@ from typing import ClassVar
 
 import numpy as np
 
+from ._contract import ARROW_HEADS
+from ._contract import BRACE_DIRECTIONS
+from ._contract import CANVAS_SHAPE_KINDS
 from ._contract import CODE_LANGUAGES
 from ._contract import PROJECTIONS
 from ._contract import REQUIRED
 from ._contract import SERIES_KINDS
+from ._contract import SHAPE_KINDS
 from ._contract import TERM_PATTERN
 from ._contract import VIEWS
 from ._contract import Field
@@ -39,8 +45,10 @@ from ._contract import ref
 from ._contract import tuple_of
 from ._contract import vec3
 from .document import Decoder
+from .document import Effect
 from .document import Element
 from .document import Encoder
+from .document import Patch
 from .document import check_keywords
 from .document import check_name
 from .document import plain
@@ -68,6 +76,17 @@ __all__ = [
     "Controls",
     "Connector",
     "Custom",
+    "Shape",
+    "Box",
+    "Ellipse",
+    "Brace",
+    "Line",
+    "Arrow",
+    "Polygon",
+    "Callout",
+    "Highlight",
+    "SHAPE_PROPS",
+    "shape_problems",
     "equation_terms",
     "camera_from_view",
     "to_series",
@@ -1610,23 +1629,23 @@ class Controls(Element):
         return out
 
 
-def _anchor(value: Any, what: str) -> dict:
-    """Normalise a connector end: element, name, (element, part) or dict -> anchor dict."""
+def _anchor(value: Any, what: str, owner: str = "Connector") -> dict:
+    """Normalise an anchor: element, name, (element, part) or dict -> anchor dict."""
     if isinstance(value, (Element, str)):
         value = {"element": value}
     elif isinstance(value, tuple) and len(value) == 2:
         value = {"element": value[0], "part": value[1]}
     if not isinstance(value, dict):
-        raise TypeError(f"Connector {what} must be an element, a name, (element, part) or a dict; got {value!r}")
+        raise TypeError(f"{owner} {what} must be an element, a name, (element, part) or a dict; got {value!r}")
     keys = ("element", "part", "point", "side")
     for key in value:
         if key not in keys:
-            raise ValueError(f"Connector {what}: unknown key {key!r}; valid keys: {', '.join(keys)}")
+            raise ValueError(f"{owner} {what}: unknown key {key!r}; valid keys: {', '.join(keys)}")
     element = value.get("element")
     if isinstance(element, str):
-        check_name(element, f"Connector {what} element")
+        check_name(element, f"{owner} {what} element")
     elif not isinstance(element, Element):
-        raise TypeError(f"Connector {what} element must be an element or a name; got {element!r}")
+        raise TypeError(f"{owner} {what} element must be an element or a name; got {element!r}")
     part = value.get("part")
     out = {
         "element": element,
@@ -1634,7 +1653,7 @@ def _anchor(value: Any, what: str) -> dict:
         "point": None if value.get("point") is None else vec3(value["point"]),
         "side": value.get("side", "auto"),
     }
-    errors = check(ref("Anchor"), {**out, "element": "x"}, f"Connector {what}")
+    errors = check(ref("Anchor"), {**out, "element": "x"}, f"{owner} {what}")
     if errors:
         raise ValueError(errors[0])
     return out
@@ -1704,6 +1723,19 @@ class Connector(Element):
             visible=visible,
             opacity=opacity,
         )
+
+    def enter(self, effect: str = "fade", side: str | None = None) -> Effect:
+        """Not for a Connector: it takes no effects (``TypeError``). Give it ``opacity=0`` and a step
+        ``connector.set(opacity=1)``, or draw an :class:`Arrow`, which takes effects."""
+        return super().enter(effect, side)
+
+    def exit(self, effect: str = "fade", side: str | None = None) -> Effect:
+        """Not for a Connector: it takes no effects (``TypeError``); step its ``opacity`` to 0 instead."""
+        return super().exit(effect, side)
+
+    def emphasize(self, effect: str = "pulse") -> Effect:
+        """Not for a Connector: it takes no effects (``TypeError``); step its ``color`` or ``opacity`` instead."""
+        return super().emphasize(effect)
 
     def check_prop(self, f: Field, value: Any) -> Any:
         if f.name in ("source", "target"):
@@ -1788,6 +1820,916 @@ class Custom(Element):
         return out
 
 
+# ----------------------------------------------------------------------------------------------
+# shapes
+# ----------------------------------------------------------------------------------------------
+
+
+def _points(value: Any) -> Any:
+    """Canvas points: ``[(x, y), ...]``, an ``[P, 2]`` array or a flat list -> ``[x0, y0, x1, y1, ...]``."""
+    if value is None or isinstance(value, (str, dict, bool)):
+        return value
+    try:
+        a = np.asarray(plain(value), dtype=float)
+    except (TypeError, ValueError):
+        return value  # the schema check names the problem
+    if a.ndim == 2 and a.shape[1] == 2:
+        return [float(v) for v in a.reshape(-1)]
+    if a.ndim == 1:
+        return [float(v) for v in a]
+    raise ValueError(
+        f"Shape points must be [x, y] pairs in canvas px (or a flat [x0, y0, x1, y1, ...]); "
+        f"got an array of shape {list(a.shape)}"
+    )
+
+
+def _float(value: Any) -> Any:
+    """Whole numbers given as int become floats (so 1 and 1.0 write the same); other values pass through."""
+    if isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)):
+        return float(value)
+    return value
+
+
+def _a(kind: str) -> str:
+    """``kind`` with its article: "a line", "an arrow"."""
+    return f"an {kind}" if kind[0] in "aeiou" else f"a {kind}"
+
+
+def _points_problems(kind: str, points: Any, label: str) -> list[str]:
+    need = _MIN_POINTS.get(kind)
+    if need is None or not isinstance(points, list) and points is not None:
+        return []
+    if points is None:
+        return [f"{label}: {_a(kind)} needs points: at least {need} [x, y] points in canvas px"]
+    if len(points) % 2:
+        return [f"{label}: points must be [x, y] pairs; got {len(points)} numbers"]
+    if len(points) < 2 * need:
+        return [f"{label}: {_a(kind)} needs at least {need} points; got {len(points) // 2}"]
+    return []
+
+
+def _target(value: Any) -> Any:
+    """A callout target: ``(x, y)`` in canvas px -> ``[x, y]``; anything else -> an anchor."""
+    if value is None:
+        return None
+    if not isinstance(value, (Element, str, dict)):
+        try:
+            a = np.asarray(plain(value), dtype=float)
+        except (TypeError, ValueError):
+            a = None
+        if a is not None and a.shape == (2,):
+            return [float(a[0]), float(a[1])]
+    return _anchor(value, "target", "Callout")
+
+
+SHAPE_HELPERS = {
+    "rect": "Box",
+    "ellipse": "Ellipse",
+    "brace": "Brace",
+    "line": "Line",
+    "arrow": "Arrow",
+    "polygon": "Polygon",
+    "callout": "Callout",
+    "highlight": "Highlight",
+}
+"""Shape kind -> the helper that makes it (used in messages)."""
+
+_OUTLINE = ("stroke", "stroke_width", "dashed", "progress")
+_TEXT = ("text", "size", "color")
+SHAPE_PROPS: dict[str, tuple[str, ...]] = {
+    "rect": ("at", *_TEXT, "fill", *_OUTLINE, "rotation", "radius"),
+    "ellipse": ("at", *_TEXT, "fill", *_OUTLINE, "rotation"),
+    "brace": ("at", *_TEXT, *_OUTLINE, "rotation", "direction"),
+    "line": ("points", *_OUTLINE, "rotation", "head"),
+    "arrow": ("points", *_OUTLINE, "rotation", "head"),
+    "polygon": ("points", "fill", *_OUTLINE, "rotation"),
+    "callout": ("at", "target", *_TEXT, "fill", *_OUTLINE, "radius"),
+    "highlight": ("around", "pad", "fill", *_OUTLINE, "radius"),
+}
+"""Shape kind -> the props that apply to it (besides ``kind``, ``visible`` and ``opacity``, which
+apply to every kind). The others must keep their defaults."""
+
+_MIN_POINTS = {"line": 2, "arrow": 2, "polygon": 3}
+
+
+def _is_default(value: Any, default: Any) -> bool:
+    if isinstance(value, (Param, Track, Computed, np.ndarray)):
+        return False
+    return plain(value) == plain(default)
+
+
+def shape_problems(props: dict, label: str = "Shape") -> list[str]:
+    """What is wrong with the props of a shape for its kind (empty when nothing is).
+
+    Checks the rules a schema cannot express: props that do not apply to the kind must keep their
+    defaults (:data:`SHAPE_PROPS`); a line or arrow needs at least 2 points and a polygon 3, as
+    ``x, y`` pairs; a callout needs ``at`` and ``target``; a highlight needs ``around``.
+
+    Parameters
+    ----------
+    props : dict
+        Prop name -> value (Python values or wire values).
+    label : str, optional
+        Name of the shape in the messages.
+
+    Examples
+    --------
+    >>> shape_problems({"kind": "line", "points": [0, 0, 10, 10], "radius": 4.0}, "Line('l')")[0].split(";")[0]
+    "Line('l'): 'radius' does not apply to a line"
+    """
+    kind = props.get("kind")
+    if kind not in SHAPE_PROPS:
+        return []
+    applicable = SHAPE_PROPS[kind]
+    fields = Shape.all_fields()
+    problems = []
+    own = [name for name in fields if name in applicable]
+    for key, value in props.items():
+        if key in ("kind", "visible", "opacity") or key in applicable or key not in fields:
+            continue
+        if not _is_default(value, fields[key].default):
+            problems.append(
+                f"{label}: {key!r} does not apply to {_a(kind)}; props of {_a(kind)}: {', '.join(own)} "
+                "(and visible, opacity)"
+            )
+    problems += _points_problems(kind, props.get("points"), label)
+    if kind == "callout":
+        if props.get("at") is None:
+            problems.append(
+                f"{label}: a callout needs at=[x, y, w, h], the box of its text in canvas px (a callout takes no "
+                "layout space)"
+            )
+        if props.get("target") is None:
+            problems.append(
+                f"{label}: a callout needs a target: an element, a name, (element, part) or a point (x, y) in canvas px"
+            )
+    if kind == "highlight" and props.get("around") is None:
+        problems.append(f"{label}: a highlight needs around=: an element, a name or (element, part)")
+    return problems
+
+
+@register_element
+class Shape(Element):
+    """A drawn shape: a box kind (rect, ellipse, brace) or a canvas kind (line, arrow, polygon, callout, highlight).
+
+    Box kinds fill their box: a layout slot, or ``at``. Canvas kinds take no layout space: they are
+    drawn over the slide's content in canvas coordinates (logical px from the top left corner of
+    the canvas, y down). Every visual prop is settable by steps, and ``points``, ``fill``,
+    ``stroke``, ``stroke_width``, ``rotation``, ``progress`` (and the common ``at`` and
+    ``opacity``) also take params, tracks or computed values. Colours default to the theme:
+    outline ``fg`` (a highlight: ``accent``), no fill. The helpers :class:`Box`,
+    :class:`Ellipse`, :class:`Brace`, :class:`Line`, :class:`Arrow`, :class:`Polygon`,
+    :class:`Callout` and :class:`Highlight` take only the props of their kind.
+
+    Parameters
+    ----------
+    kind : {"rect", "ellipse", "brace", "line", "arrow", "polygon", "callout", "highlight"}
+        What is drawn.
+    points : list of (float, float), optional
+        Line, arrow, polygon: the points in canvas px.
+    text : str or Param or Track or Computed, optional
+        Rect, ellipse, brace, callout: Markdown with inline math, centred in the box.
+    at : [x, y, w, h], optional
+        Box kinds: the box (default: a layout slot); callout: the box of its text (required).
+    fill : str, optional
+        Fill colour ``#rrggbb`` or ``#rrggbbaa`` (default: none): rect, ellipse, polygon, callout,
+        highlight.
+    stroke : str, optional
+        Outline colour (default: theme ``fg``; a highlight: ``accent``).
+    stroke_width : float, optional
+        Outline width in logical px (default: theme ``line-width``).
+    dashed : bool, optional
+        Dashed outline.
+    rotation : float, optional
+        Degrees, clockwise, about the centre of the box (or of the points' bounding box).
+    progress : float, optional
+        Fraction of the outline drawn, 0..1: animate it from 0 to 1 to draw the shape on.
+    radius : float, optional
+        Rect, callout, highlight: corner radius in logical px.
+    head : {"end", "start", "both", "none"}, optional
+        Line, arrow: arrow heads (default ``"end"`` for an arrow, ``"none"`` for a line).
+    direction : {"down", "up", "left", "right"}, optional
+        Brace: where its tip points.
+    target : optional
+        Callout: what its leader points at: an element, a name, ``(element, part)``, an anchor dict
+        or a point ``(x, y)`` in canvas px.
+    around : optional
+        Highlight: the element (``name`` or ``(element, part)``) whose box it frames, following it
+        when it moves.
+    pad : float, optional
+        Highlight: gap in logical px between the box it frames and the frame.
+    size : float, optional
+        Font size of the text in logical px (default: theme ``font-size``).
+    color : str, optional
+        Text colour (default: theme ``fg``).
+    name, visible, opacity : optional
+        Common element props.
+
+    Examples
+    --------
+    >>> arrow = Shape("arrow", points=[(100, 700), (400, 500)], progress=0, name="push")
+    >>> arrow.props["points"], arrow.props["head"]
+    ([100.0, 700.0, 400.0, 500.0], 'end')
+    >>> arrow.set(progress=1).props
+    {'progress': 1.0}
+    """
+
+    type = "shape"
+    api_defaults: ClassVar[dict[str, Any]] = {"head": None}  # None: the kind's own (end for an arrow, none for a line)
+    api_types: ClassVar[dict[str, str]] = {
+        "points": "list of (x, y) in canvas px, or an [P, 2] array (or a Track over [S, P, 2], or a computed value)",
+        "target": "Element, name, (element, part), Anchor, or (x, y) in canvas px",
+        "around": "Element, name, (element, part) or Anchor",
+    }
+    fields = (
+        Field(
+            "kind",
+            enum(*SHAPE_KINDS),
+            doc="What is drawn: rect, ellipse, brace, line, arrow, polygon, callout, highlight.",
+        ),
+        Field(
+            "points",
+            nullable(array({"type": "number"}, minItems=4)),
+            None,
+            doc="Line, arrow, polygon: [x0, y0, x1, y1, ...] in canvas px (2 points or more, a polygon 3); else null.",
+            dynamic=True,
+            settable=True,
+            tween="numbers",
+            normalize=_points,
+        ),
+        Field(
+            "text",
+            {"type": "string"},
+            "",
+            doc="Rect, ellipse, brace, callout: Markdown with inline math, centred in the box.",
+            dynamic=True,
+            settable=True,
+            tween="switch",
+        ),
+        Field(
+            "size",
+            _SIZE,
+            None,
+            doc="Font size of the text in logical px; null = theme font-size.",
+            settable=True,
+            tween="number",
+        ),
+        Field(
+            "color",
+            _COLOR,
+            None,
+            doc="Text colour; null = theme fg.",
+            settable=True,
+            tween="color",
+            normalize=color_hex,
+        ),
+        Field(
+            "fill",
+            _COLOR,
+            None,
+            doc="Fill colour; null = no fill (rect, ellipse, polygon, callout, highlight).",
+            dynamic=True,
+            settable=True,
+            tween="color",
+            normalize=color_hex,
+        ),
+        Field(
+            "stroke",
+            _COLOR,
+            None,
+            doc="Outline colour; null = theme fg (a highlight: theme accent).",
+            dynamic=True,
+            settable=True,
+            tween="color",
+            normalize=color_hex,
+        ),
+        Field(
+            "stroke_width",
+            nullable({"type": "number", "minimum": 0}),
+            None,
+            doc="Outline width in logical px; null = theme line-width.",
+            dynamic=True,
+            settable=True,
+            tween="number",
+        ),
+        Field("dashed", {"type": "boolean"}, False, doc="Dashed outline.", settable=True),
+        Field(
+            "rotation",
+            {"type": "number"},
+            0.0,
+            doc="Degrees, clockwise, about the centre of the box (line, arrow, polygon: of the points' bounding box).",
+            dynamic=True,
+            settable=True,
+            tween="number",
+            normalize=_float,
+        ),
+        Field(
+            "progress",
+            {"type": "number", "minimum": 0, "maximum": 1},
+            1.0,
+            doc="Fraction of the outline drawn, 0..1 (a callout: of its leader).",
+            dynamic=True,
+            settable=True,
+            tween="number",
+            normalize=_float,
+        ),
+        Field(
+            "radius",
+            {"type": "number", "minimum": 0},
+            0.0,
+            doc="Rect, callout, highlight: corner radius in logical px.",
+            settable=True,
+            tween="number",
+            normalize=_float,
+        ),
+        Field(
+            "head",
+            enum(*ARROW_HEADS),
+            "none",
+            doc="Line, arrow: arrow heads (an arrow defaults to end).",
+            settable=True,
+        ),
+        Field("direction", enum(*BRACE_DIRECTIONS), "down", doc="Brace: where its tip points."),
+        Field(
+            "target",
+            nullable({"anyOf": [ref("Anchor"), ref("Vec2")]}),
+            None,
+            doc="Callout: what its leader points at: an anchor or [x, y] in canvas px.",
+        ),
+        Field("around", nullable(ref("Anchor")), None, doc="Highlight: the anchor whose box it frames."),
+        Field(
+            "pad",
+            {"type": "number", "minimum": 0},
+            8.0,
+            doc="Highlight: gap in logical px between the anchor's box and the frame.",
+            settable=True,
+            tween="number",
+            normalize=_float,
+        ),
+    )
+
+    def __init__(
+        self,
+        kind: str,
+        points: Any = None,
+        text: Any = "",
+        *,
+        at: Any = None,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        radius: float = 0.0,
+        head: str | None = None,
+        direction: str = "down",
+        target: Any = None,
+        around: Any = None,
+        pad: float = 8.0,
+        size: float | None = None,
+        color: Any = None,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        if kind not in SHAPE_KINDS:
+            raise ValueError(f"Shape kind must be one of {', '.join(repr(k) for k in SHAPE_KINDS)}; got {kind!r}")
+        self._kind = kind
+        if head is None:
+            head = "end" if kind == "arrow" else "none"
+        super().__init__(
+            name=name,
+            kind=kind,
+            points=points,
+            text=text,
+            size=size,
+            color=color,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            radius=radius,
+            head=head,
+            direction=direction,
+            target=target,
+            around=around,
+            pad=pad,
+            at=at,
+            visible=visible,
+            opacity=opacity,
+        )
+        problems = shape_problems(self.props, self._label())
+        if problems:
+            raise ValueError(problems[0])
+
+    @property
+    def kind(self) -> str:
+        """The kind of shape."""
+        return self.props["kind"] if hasattr(self, "props") and "kind" in self.props else self._kind
+
+    @property
+    def on_canvas(self) -> bool:
+        """True for canvas kinds (line, arrow, polygon, callout, highlight): no layout space, canvas coordinates."""
+        return self.kind in CANVAS_SHAPE_KINDS
+
+    def _label(self) -> str:
+        kind = getattr(self, "_kind", None) or (self.props.get("kind") if hasattr(self, "props") else None)
+        helper = type(self).__name__ if type(self) is not Shape else SHAPE_HELPERS.get(kind, "Shape")
+        return f"{helper}({self.name!r})" if self.name else helper
+
+    def after_from_wire(self) -> None:
+        self._kind = self.props["kind"]
+
+    def check_prop(self, f: Field, value: Any) -> Any:
+        if f.name == "target":
+            return _target(value)
+        if f.name == "around":
+            return None if value is None else _anchor(value, "around", "Highlight")
+        if f.name == "points" and isinstance(value, Param):
+            raise TypeError(
+                f"{self._label()}: points cannot be bound to a single Param (a number); give a Track over "
+                "[P, 2] point arrays, or computed()"
+            )
+        if f.name == "points" and isinstance(value, Track):
+            return self._points_track(value)
+        if f.name == "points" and isinstance(value, np.ndarray):
+            value = _points(value)  # a few canvas points: a literal list, not a buffer
+        if f.name == "points" and not isinstance(value, Computed):
+            problems = _points_problems(self.kind, _points(value), self._label())
+            if problems:
+                raise ValueError(problems[0])
+        return super().check_prop(f, value)
+
+    def _points_track(self, track: Track) -> Track:
+        """A track of point sets with flat samples ``[2P]`` (``[S, P, 2]`` arrays are reshaped to ``[S, 2P]``)."""
+        values = track.values
+        if isinstance(values, np.ndarray):
+            if values.ndim == 3 and values.shape[2] == 2:
+                values = values.reshape(values.shape[0], -1)
+            elif values.ndim != 2:
+                raise ValueError(
+                    f"{self._label()}: a points track needs values of shape [S, P, 2] (or [S, 2P]); "
+                    f"got {list(values.shape)}"
+                )
+        else:
+            values = [_points(v) for v in values]
+        return Track(track.param, values, at=track.at, interp=track.interp)
+
+    def converter(self, prop: str) -> Callable[[Any], Any] | None:
+        return _points if prop == "points" else None
+
+    def own_settable_fields(self) -> dict[str, Field]:
+        applicable = SHAPE_PROPS[self.kind]
+        return {k: f for k, f in self.settable_fields().items() if k in applicable or k in ("visible", "opacity")}
+
+    def set(self, **props: Any) -> Patch:
+        if isinstance(props.get("points"), np.ndarray):
+            props["points"] = _points(props["points"])
+        for key in props:
+            if key in self.settable_fields() and key not in self.own_settable_fields():
+                own = ", ".join(self.own_settable_fields())
+                raise ValueError(
+                    f"{self._label()}: {key!r} does not apply to {_a(self.kind)}; settable props of "
+                    f"{_a(self.kind)}: {own}"
+                )
+        return super().set(**props)
+
+    def check_patch_value(self, f: Field, value: Any) -> Any:
+        if f.name == "points":
+            problems = _points_problems(self.kind, _points(value), self._label())
+            if problems:
+                raise ValueError(problems[0])
+        value = super().check_patch_value(f, value)
+        if f.name == "at" and self.kind == "callout" and value is None:
+            raise ValueError(f"{self._label()}: a callout keeps a box: at must be [x, y, w, h], not None")
+        return value
+
+    def wire_props(self, encoder: Encoder) -> dict:
+        props = {}
+        for key, value in self.props.items():
+            if key in ("target", "around") and isinstance(value, dict):
+                props[key] = {**value, "element": encoder.element_name(value["element"])}
+            else:
+                props[key] = encoder.value(value, convert=self.converter(key))
+        return props
+
+
+class Box(Shape):
+    """A rectangle (kind ``rect``) filling its box: a layout slot, or ``at``; optionally with centred text.
+
+    Parameters
+    ----------
+    text : str, optional
+        Markdown with inline math, centred in the box.
+    at : [x, y, w, h], optional
+        The box in canvas px (default: a layout slot).
+    radius : float, optional
+        Corner radius in logical px.
+
+    Examples
+    --------
+    >>> b = Box("**load path**", at=[100, 120, 300, 120], radius=12, fill="#f0f0f0", name="b")
+    >>> b.props["kind"], b.props["at"]
+    ('rect', [100.0, 120.0, 300.0, 120.0])
+    """
+
+    def __init__(
+        self,
+        text: Any = "",
+        *,
+        at: Any = None,
+        radius: float = 0.0,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        size: float | None = None,
+        color: Any = None,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "rect",
+            text=text,
+            at=at,
+            radius=radius,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            size=size,
+            color=color,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Ellipse(Shape):
+    """An ellipse (kind ``ellipse``) filling its box: a layout slot, or ``at``; optionally with centred text.
+
+    Parameters
+    ----------
+    text : str, optional
+        Markdown with inline math, centred in the rectangle inscribed in the ellipse.
+    at : [x, y, w, h], optional
+        The box in canvas px (default: a layout slot).
+
+    Examples
+    --------
+    >>> Ellipse("$A$", at=[700, 300, 160, 160], name="node").props["kind"]
+    'ellipse'
+    """
+
+    def __init__(
+        self,
+        text: Any = "",
+        *,
+        at: Any = None,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        size: float | None = None,
+        color: Any = None,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "ellipse",
+            text=text,
+            at=at,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            size=size,
+            color=color,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Brace(Shape):
+    """A curly brace (kind ``brace``) filling its box, with an optional label beyond its tip.
+
+    The brace's ends lie on the edge of the box opposite to ``direction`` and its tip points
+    ``direction``. Without text it fills the box; with text it takes a band as deep as the font
+    size along that edge and the text is centred in the rest of the box.
+
+    Parameters
+    ----------
+    text : str, optional
+        Markdown with inline math, centred beyond the tip.
+    direction : {"down", "up", "left", "right"}, optional
+        Where the tip points: ``"down"`` for a brace under a formula with its label below.
+    at : [x, y, w, h], optional
+        The box in canvas px (default: a layout slot).
+
+    Examples
+    --------
+    >>> Brace("$n$ blocks", direction="down", at=[200, 400, 600, 100]).props["direction"]
+    'down'
+    """
+
+    def __init__(
+        self,
+        text: Any = "",
+        *,
+        direction: str = "down",
+        at: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        size: float | None = None,
+        color: Any = None,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "brace",
+            text=text,
+            direction=direction,
+            at=at,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            size=size,
+            color=color,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Line(Shape):
+    """A polyline (kind ``line``) through points in canvas px, drawn over the slide; takes no layout space.
+
+    Parameters
+    ----------
+    points : list of (float, float) or array_like or Track or Computed
+        At least 2 points in canvas px (origin top left, y down); a Track over ``[S, P, 2]`` arrays
+        moves them.
+    head : {"end", "start", "both", "none"}, optional
+        Arrow heads.
+
+    Examples
+    --------
+    >>> Line([(100, 800), (1500, 800)], dashed=True).props["points"]
+    [100.0, 800.0, 1500.0, 800.0]
+    """
+
+    def __init__(
+        self,
+        points: Any,
+        *,
+        head: str = "none",
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "line",
+            points=points,
+            head=head,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Arrow(Shape):
+    """An arrow (kind ``arrow``) through points in canvas px, drawn over the slide; takes no layout space.
+
+    Parameters
+    ----------
+    points : list of (float, float) or array_like or Track or Computed
+        At least 2 points in canvas px (origin top left, y down); the head is at the last one.
+    head : {"end", "start", "both", "none"}, optional
+        Arrow heads.
+
+    Examples
+    --------
+    >>> a = Arrow([(200, 600), (520, 420)], progress=0, name="thrust")
+    >>> a.set(progress=1).props
+    {'progress': 1.0}
+    """
+
+    def __init__(
+        self,
+        points: Any,
+        *,
+        head: str = "end",
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "arrow",
+            points=points,
+            head=head,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Polygon(Shape):
+    """A closed polygon (kind ``polygon``) through points in canvas px, drawn over the slide; takes no layout space.
+
+    Parameters
+    ----------
+    points : list of (float, float) or array_like or Track or Computed
+        At least 3 corners in canvas px (origin top left, y down).
+
+    Examples
+    --------
+    >>> Polygon([(0, 0), (100, 0), (50, 80)], fill="#00000020").props["fill"]
+    '#00000020'
+    """
+
+    def __init__(
+        self,
+        points: Any,
+        *,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        rotation: Any = 0.0,
+        progress: Any = 1.0,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "polygon",
+            points=points,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            rotation=rotation,
+            progress=progress,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Callout(Shape):
+    """A text box at ``at`` with a leader line to a target (kind ``callout``); takes no layout space.
+
+    The leader runs from the side of the box that faces the target to the target point.
+
+    Parameters
+    ----------
+    text : str or Param or Track or Computed
+        Markdown with inline math, centred in the box.
+    target
+        An element, an element name, ``(element, part)`` (a Code line, an Svg id, an Equation
+        term, a Viewer object or label name), an anchor dict ``{"element", "part", "point",
+        "side"}``, or a point ``(x, y)`` in canvas px.
+    at : [x, y, w, h]
+        The box of the text in canvas px (required).
+    radius : float, optional
+        Corner radius of the box in logical px.
+
+    Examples
+    --------
+    >>> eq = Equation(r"{{H}} = {{w}} L", name="eq")
+    >>> c = Callout("horizontal thrust", target=(eq, "H"), at=[900, 120, 360, 90], name="note")
+    >>> c.props["target"]["part"]
+    'H'
+    """
+
+    def __init__(
+        self,
+        text: Any,
+        target: Any,
+        *,
+        at: Any = None,
+        radius: float = 0.0,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        progress: Any = 1.0,
+        size: float | None = None,
+        color: Any = None,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "callout",
+            text=text,
+            target=target,
+            at=at,
+            radius=radius,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            progress=progress,
+            size=size,
+            color=color,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
+class Highlight(Shape):
+    """A frame around an anchor's box (kind ``highlight``) that follows it when it moves; takes no layout space.
+
+    Parameters
+    ----------
+    around
+        An element, an element name, ``(element, part)`` (a Code line, an Svg id, an Equation
+        term, a Viewer object or label name) or an anchor dict.
+    pad : float, optional
+        Gap in logical px between the box and the frame.
+    radius : float, optional
+        Corner radius of the frame in logical px.
+
+    Examples
+    --------
+    >>> code = Code("a = 1\\nb = a + 1", name="src")
+    >>> Highlight((code, 2), pad=4, name="hl").props["around"]["part"]
+    '2'
+    """
+
+    def __init__(
+        self,
+        around: Any,
+        *,
+        pad: float = 8.0,
+        radius: float = 0.0,
+        fill: Any = None,
+        stroke: Any = None,
+        stroke_width: Any = None,
+        dashed: bool = False,
+        progress: Any = 1.0,
+        name: str | None = None,
+        visible: Any = True,
+        opacity: Any = 1.0,
+    ) -> None:
+        super().__init__(
+            "highlight",
+            around=around,
+            pad=pad,
+            radius=radius,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            dashed=dashed,
+            progress=progress,
+            name=name,
+            visible=visible,
+            opacity=opacity,
+        )
+
+
 ELEMENT_CLASSES: tuple[type[Element], ...] = (
     Text,
     Svg,
@@ -1805,6 +2747,7 @@ ELEMENT_CLASSES: tuple[type[Element], ...] = (
     Controls,
     Connector,
     Custom,
+    Shape,
 )
 
 # Definitions used by element props (besides the shared ones in stagekit._contract.DEFS).

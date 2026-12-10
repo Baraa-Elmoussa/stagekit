@@ -5,6 +5,141 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+Shapes, timing, presenter tools and exports. A 0.1 document is a valid 0.2 document and means the
+same (every new field has a default that changes nothing; `stagekit: 1` stays the format version).
+
+### Added
+
+- Shapes (WP10, WP11): one wire element `shape` with a `kind`, from Python as `Shape(kind=...)` and
+  the helpers `Box`, `Ellipse`, `Brace` (box kinds: a layout slot or `at`), `Line`, `Arrow`,
+  `Polygon` (points in canvas px), `Callout(text, target, at=)` and `Highlight(around, pad=)`
+  (canvas kinds: drawn over the slide, no layout space). Every visual prop is settable by steps and
+  tweens (`at`, `points`, `fill`, `stroke`, `stroke_width`, `opacity`, `rotation`, `progress` for
+  drawing an outline on); defaults come from theme tokens; shapes pair by name in a morph. `at` is
+  settable and bindable on every element.
+- Timing (WP10, WP12): `Slide.step(..., trigger="click" | "with" | "after", delay=)`; stops (a
+  click step and the `with` / `after` steps after it) are what every position counts (URL hash,
+  presenter view, `shot --step`, `sheet`, `check`, print); a stop plays as one timeline, backwards
+  mirrored, and a click while it plays hurries or turns it around without a jump. `Deck.slide(...,
+  advance=, time=)` and `Deck(..., loop=)`. Python: `slide_stops`, `last_stop`, `stop_steps`,
+  `stop_schedule`, `hidden_elements` in `stagekit.document`.
+- Effects (WP10, WP12): `element.enter(effect, side=)` and `element.exit(...)` with `fade`, `fly`,
+  `zoom`, `wipe`; `element.emphasize("pulse" | "flash")`. An element whose first effect is an enter
+  is hidden before it. Effects move only `transform`, `opacity` and `clip-path` of the wrapper and
+  reverse exactly.
+- The capture clock (WP12): `?capture=1` drives every animation from one manual clock;
+  `window.__stagekit_capture` with `ready`, `goto`, `play`, `advance`, `idle`, `position`, `now`
+  and (WP15) `playTime()`, which starts the Time playback of the Time params the current slide
+  uses.
+- Presenter tools (WP13): in the deck window `l` laser pointer, `p` pen, `e` and `c` remove
+  strokes, `b` / `w` black or white screen, Escape leaves them; the notes window became a
+  presenter view (pictures of the current and next states in picture mode, `?picture=1`; notes;
+  slide and stop counters; elapsed time with pause and reset; the clock; time on the slide against
+  its `time`; ahead or behind), pointing and drawing shared between both windows, and rehearsal
+  (timings as JSON and as a snippet for `Deck.apply_timings(timings, advance=False)`). Theme tokens
+  `pointer-color`, `pointer-size`, `pen-color`, `pen-width`.
+- Exports (WP14): `python -m stagekit pdf | video | pptx` and `sk.pdf`, `sk.video`, `sk.pptx`: a
+  PDF page per position with text kept as text; a video of the deck played on the capture clock
+  (`.mp4`, `.webm`, `.gif` through ffmpeg, or PNG frames); a PowerPoint file of full-bleed pictures
+  with the notes as speaker notes (optional extra `stagekit[pptx]`).
+- `STAGEKIT_RUNTIME`: the runtime folder static pages, folder exports and the live server read
+  (a contributor's own build).
+- WP15: `examples/06_presenting.py`, a six-slide talk on how an arch stands that uses what 0.2
+  adds, with its PDF, video and PowerPoint exports; `examples/build_all.py` counts positions by
+  stops.
+- WP15: the budgets measured again on 0.2.0 next to the 0.1.0 runtime, plus main-thread work while
+  ten elements enter and the wall time of a video export (`docs/performance.md`).
+
+### Changed
+
+- A highlight around a whole element frames the box a connector attaches to (its content: a text's
+  lines, an svg's drawing), not its layout cell; a callout to a whole element already pointed there.
+- A callout whose text does not fit its box is an `overflow-x` / `overflow-y` problem of `check`
+  (its text measured against `at`), not a `console` warning.
+- A morph between boxes of different aspect ratio cross-fades: the old element stays drawn and
+  fades out while the new one fades in on top, both moving together (0.1 hid the old one at once,
+  so a viewer showed its new, narrower canvas cropped for the first part of the morph). Pairs of
+  the same aspect ratio morph as before.
+- A viewer frames the scene on the geometry of position 0 of its slide, whatever position the page
+  arrives at: shots, print and PDF pages, presenter pictures, video `goto`, reloads and hashes all
+  frame a position as the deck reached by clicking does (0.1 framed the first drawing, so a print
+  page of a later position could frame differently).
+- On a live page, the presenter view reloads itself when the script changes (new notes, slides,
+  counters), keeping its clocks and rehearsal; it listens on the WebSocket without asking for live
+  values.
+- On a live page, a reload in the middle of a stop finishes the stop first, so the position's state
+  is kept (0.1 kept the values of that moment; values set by hand are still kept).
+- Under the capture clock, `ready`, `goto` and `advance` wait until no live request of the page is
+  pending (15 s at most, then they reject with the error shot mode reports), so a video of a live
+  deck shows the live values of every frame's time.
+- `video --seconds` starts Time playback through `window.__stagekit_capture.playTime()` (the Time
+  params a slide's `Controls` lists or its elements read) instead of clicking the Controls' play
+  buttons, so a slide without a play button plays too.
+- `tests/fixtures/frames/timings.json` is exactly what the presenter view writes
+  (`JSON.stringify(timings, null, 1)`).
+- The version is 0.2.0 (package, `pyproject.toml`, the runtime's `version`).
+
+### Removed
+
+- The unused `.sk-notes*` rules of the 0.1 notes window from the runtime stylesheet.
+
+### Fixed (WP17, after review)
+
+- `advance` is decided by the clock, not by frames: one capture `advance(1.5)` and
+  `advance(0.6)` + `advance(0.9)` reach the same state, and `advance=0` no longer loops for ever
+  under the capture clock. The wait counts from the end of everything `play()` counts, a video's
+  cue playback included (in real time too), and does not run while a blank screen or the overview
+  is shown (it starts again from zero when they are left).
+- A page opened at the very start of the deck (no hash, or `#/1/0`) enters slide 1 forward: its
+  stop 0 plays, without a transition. The capture clock's `goto(slide, 0, {enter: true})` enters a
+  slide the same way, and the video export uses it, so the opening build of the first slide
+  recorded is in the video. `window.__stagekit_capture.wraps()` counts wraps through `loop`; the
+  video export stops at a wrap by it (a one-slide deck that loops finished no video before).
+- A page that opens at a position (a load at a hash, `shot`, `sheet`, print and `pdf`, `pptx`,
+  the presenter's pictures, the start of a video) gives every param the value a talk presented
+  from the start has there: a param a step of slide 4 moved shows its new value on slide 5 in
+  every export, as in the deck and the video.
+- `Deck.apply_timings(advance=True)`: the first slide plays no transition and none is subtracted;
+  a merged stop that would put two steps on one key at the same instant gets the smallest delay the
+  overlap rule accepts (the document stays valid); every slide must have been rehearsed
+  (`ValueError` naming the others); when `seconds` disagrees with the sum of `stops`, the stops win.
+  A self-running deck's last position is recorded in a video for its rehearsed time (its
+  `advance`), not cut to `--hold`.
+- `wipe` cuts only the side opposite to the one it grows from: a rotated shape's corners and what
+  an element draws beyond its wrapper on the other sides are no longer clipped.
+- A morph between boxes of different aspect ratio no longer grows the old element past the new
+  box (it covered the new box and could pass the canvas): the old element moves to its own box
+  fitted inside the new one.
+- `at` bound to a Track, a param or a computed value places the element (it was drawn at the top
+  left with no size); the layout treats it as placed.
+- A highlight draws no frame, and a callout no leader, while their anchor's element is hidden by
+  presence or `visible: false`. A highlight around a viewer label frames the label's text, and
+  around an object or a body the projected box of its bounding box, following camera and poses.
+- A canvas shape (line, arrow, polygon, callout, highlight) inside a container placed with `at`
+  is refused (Python and `validate_document`): it was offset and clipped by the container.
+- `check` warns with `invisible-enter` about an element that enters while its own opacity is 0;
+  under a software WebGL renderer it judges frame time only when `max_frame_ms` is given.
+- The notes channel and the presenter pictures take window messages only from their peer window
+  and their own origin, and post to their own origin (`"*"` only from file:// pages): another page
+  framing the deck could drive it before.
+- `shot --presenter` (`shot(..., presenter=True)`) pictures the presenter view; a `?notes=1&shot=1`
+  page sets the ready flag once its pictures are drawn, and a `?notes=1` page goes to its own hash.
+- `pptx`: control characters in titles and notes no longer kill the export after every picture is
+  taken; speaker notes are plain text, not raw Markdown. `pdf`, `pptx` and `video` say "1 page",
+  "1 slide", "1 frame".
+- `api` lists `stagekit.scene.mesh_object` and its siblings and the stop helpers of
+  `stagekit.document`; `api Shape` / `api Box` show `.set`; `fill` and `stroke` have their own
+  descriptions; `head`'s default reads the same in the signature and the table; `api Deck` says
+  the exports use `bake`; a Connector's `enter` / `exit` / `emphasize` say it takes no effects.
+  The two anchors of `docs/reference/api.md` that clash by case (`#computed-function`,
+  `#video-function`) are heading ids (`attr_list`).
+- `examples/06_presenting.py` takes its fills and its figure's colours from the deck's theme (a
+  dark theme gave white boxes with white text).
+
+## [0.1.0]
+
 ### Added
 
 - WP1: Python scaffold (`src/` layout, flat namespace), document model (`Deck`, `Slide`, `Step`,

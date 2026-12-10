@@ -39,7 +39,11 @@
    "series-3": "#009e73",
    "series-4": "#cc79a7",
    "series-5": "#e69f00",
-   "series-6": "#56b4e9"
+   "series-6": "#56b4e9",
+   "pointer-color": "#e0241b",
+   "pointer-size": 16,
+   "pen-color": "#e0241b",
+   "pen-width": 4
   }
  },
  "params": {

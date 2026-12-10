@@ -150,6 +150,81 @@ describe("live transport", () => {
     expect(errors).toHaveLength(2);
   });
 
+  it("pending: until seq 0 is answered, while a change waits for its frame, and until the newest seq sent is answered", () => {
+    const { store, sockets, frame, transport } = setup();
+    transport.connect();
+    expect(transport.pending()).toBe(true); // not open yet: seq 0 is not even sent
+    sockets[0].open();
+    expect(transport.pending()).toBe(true);
+    sockets[0].receive(update(0, {}));
+    expect(transport.pending()).toBe(false);
+    store.set("rise", 1.5);
+    expect(transport.pending()).toBe(true); // a change waiting for its frame
+    transport.flush(); // sent now, without waiting for the frame
+    expect(sockets[0].sent.map((m) => m.seq)).toEqual([0, 1]);
+    frame();
+    expect(sockets[0].sent).toHaveLength(2); // nothing left to send
+    expect(transport.pending()).toBe(true);
+    // every function raised: the answer is an error for that seq
+    sockets[0].receive(JSON.stringify({ type: "error", seq: 1, message: "ValueError: rise" }));
+    expect(transport.pending()).toBe(false);
+    store.set("other", true); // no live value depends on it: nothing to ask
+    expect(transport.pending()).toBe(false);
+    // the server answers only the newest message: an answer to it settles the older ones too
+    store.set("rise", 1.6);
+    transport.flush();
+    store.set("rise", 1.7);
+    transport.flush();
+    sockets[0].receive(update(3, {}));
+    expect(transport.pending()).toBe(false);
+    transport.close();
+    expect(transport.pending()).toBe(false);
+  });
+
+  it("answered(limit) waits until nothing is pending; after the limit it rejects with shot mode's message", async () => {
+    const { store, sockets, timers, transport } = setup();
+    transport.connect();
+    sockets[0].open();
+    let done = false;
+    const first = transport.answered(15000).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    sockets[0].receive(update(0, {}));
+    await first;
+    expect(done).toBe(true);
+    await transport.answered(15000); // nothing pending: at once
+    store.set("rise", 2);
+    const late = transport.answered(15000);
+    expect(sockets[0].sent.map((m) => m.seq)).toEqual([0, 1]); // waiting sends what is dirty at once
+    timers.filter((t) => t.ms === 15000).at(-1)!.cb(); // the timer of this wait (the first one was cleared)
+    await expect(late).rejects.toThrow("no answer from the live server after 15 s");
+  });
+
+  it("listen-only (the presenter view): sends nothing, never pending, still hears reload", () => {
+    const store = makeStore(params);
+    const sockets: FakeSocket[] = [];
+    let reloads = 0;
+    const transport = createTransport(store, new BufferCache(), () => reloads++, {
+      params: ["rise"],
+      listen: true,
+      url: "ws://test/ws",
+      createSocket: (url) => {
+        const socket = new FakeSocket(url);
+        sockets.push(socket);
+        return socket;
+      },
+      requestFrame: (cb) => cb(),
+      setTimer: () => undefined,
+    });
+    transport.connect();
+    sockets[0].open();
+    store.set("rise", 1.5);
+    expect(sockets[0].sent).toEqual([]);
+    expect(transport.pending()).toBe(false);
+    sockets[0].receive(JSON.stringify({ type: "reload" }));
+    expect(reloads).toBe(1);
+  });
+
   it("reconnects with backoff and starts seq again from 0", () => {
     const { store, sockets, frame, timers, transport } = setup();
     transport.connect();

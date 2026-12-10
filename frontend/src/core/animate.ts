@@ -6,6 +6,7 @@
 
 import { shallowReactive } from "vue";
 import type { Ease, TimeParam } from "@/contract/types";
+import { clock } from "./capture";
 import { baseStore } from "./freeze";
 import type { ParamStore, ParamValue } from "./store";
 import { scheduler as pageScheduler, switchValue, Tween, type FrameTask, type Scheduler, type TweenDirection } from "./tween";
@@ -51,7 +52,14 @@ export class ParamAnimator {
    * interpolate; toggles and selects switch (forward at the start, backward at the end). Resolves
    * when the tween ends, is finished early, or is cancelled.
    */
-  tweenTo(name: string, value: ParamValue, duration: number, ease: Ease = "inOut", direction: TweenDirection = "forward"): Promise<void> {
+  tweenTo(
+    name: string,
+    value: ParamValue,
+    duration: number,
+    ease: Ease = "inOut",
+    direction: TweenDirection = "forward",
+    timing: { start?: number; curve?: (t: number) => number; valueAt?: (u: number) => ParamValue } = {},
+  ): Promise<void> {
     this.cancel(name);
     this.pause(name);
     const spec = this.store.spec(name);
@@ -61,15 +69,20 @@ export class ParamAnimator {
       this.write(name, value);
       return Promise.resolve();
     }
-    if (!numeric) this.write(name, switchValue(from, value, 0, direction) as ParamValue);
+    const valueAt = timing.valueAt;
+    if (valueAt) this.write(name, valueAt(timing.curve ? timing.curve(0) : 0));
+    else if (!numeric) this.write(name, switchValue(from, value, 0, direction) as ParamValue);
     return new Promise((done) => {
       const tween = new Tween(
         {
           duration,
           ease,
           direction,
+          start: timing.start,
+          curve: timing.curve,
           apply: (u, last) => {
-            if (numeric) this.write(name, last ? value : (from as number) + ((value as number) - (from as number)) * u);
+            if (valueAt) this.write(name, last ? value : valueAt(u));
+            else if (numeric) this.write(name, last ? value : (from as number) + ((value as number) - (from as number)) * u);
             else this.write(name, switchValue(from, value, u, direction) as ParamValue);
           },
           onDone: () => {
@@ -85,6 +98,21 @@ export class ParamAnimator {
 
   isTweening(name: string): boolean {
     return this.tweens.has(name);
+  }
+
+  /** The running tween of a param, if any. */
+  tweenOf(name: string): Tween | undefined {
+    return this.tweens.get(name);
+  }
+
+  /** Names of the params tweening now. */
+  tweening(): string[] {
+    return [...this.tweens.keys()];
+  }
+
+  /** Finish the tweens that end at or before `time` (ms): they write their exact end value. */
+  finishEnded(time: number): void {
+    for (const tween of [...this.tweens.values()]) if (tween.endTime <= time) tween.finish();
   }
 
   /** Stop a param's tween where it is. */
@@ -123,7 +151,8 @@ export class ParamAnimator {
     }
     const playback: Playback = {
       name,
-      t0: -1,
+      // under the capture clock it starts at the clock time of play() (normally at its first frame)
+      t0: clock.manual ? this.scheduler.now() : -1,
       v0: start,
       frame: (now) => {
         if (playback.t0 < 0) playback.t0 = now;

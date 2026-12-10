@@ -1,0 +1,230 @@
+{
+ "stagekit": 1,
+ "title": "advance and loop",
+ "mode": "deck",
+ "size": [
+  1600,
+  900
+ ],
+ "theme": {
+  "base": "light",
+  "tokens": {
+   "font-body": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+   "font-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+   "font-size": 32,
+   "title-size": 52,
+   "code-size": 24,
+   "line-height": 1.35,
+   "fg": "#111111",
+   "bg": "#ffffff",
+   "muted": "#6b6b6b",
+   "accent": "#1f62c4",
+   "cursor": "#111111",
+   "surface": "#f4f4f4",
+   "border": "#d4d4d4",
+   "dim-opacity": 0.25,
+   "padding": 64,
+   "gap": 24,
+   "radius": 4,
+   "line-width": 2,
+   "transition-duration": 0.4,
+   "morph-duration": 0.8,
+   "viewer-bg": "#ffffff",
+   "viewer-face": "#ececec",
+   "viewer-edge": "#111111",
+   "viewer-hidden-edge": "#9a9a9a",
+   "viewer-edge-width": 1.5,
+   "series-1": "#0072b2",
+   "series-2": "#d55e00",
+   "series-3": "#009e73",
+   "series-4": "#cc79a7",
+   "series-5": "#e69f00",
+   "series-6": "#56b4e9",
+   "pointer-color": "#e0241b",
+   "pointer-size": 16,
+   "pen-color": "#e0241b",
+   "pen-width": 4
+  }
+ },
+ "params": {},
+ "buffers": {},
+ "slides": [
+  {
+   "name": "slide-1",
+   "title": "Plays by itself",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-1",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "title",
+      "props": {
+       "text": "# Runs by itself",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "name": "sub",
+      "props": {
+       "text": "then goes on",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {},
+     "duration": 0.6,
+     "ease": "inOut",
+     "trigger": "after",
+     "delay": 0.5,
+     "effects": [
+      {
+       "element": "sub",
+       "kind": "enter",
+       "effect": "fade",
+       "side": null
+      }
+     ]
+    }
+   ],
+   "advance": 2.0,
+   "time": 20.0
+  },
+  {
+   "name": "slide-2",
+   "title": "Clicks, then advance",
+   "notes": "",
+   "transition": "fade",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-2",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "text-1",
+      "props": {
+       "text": "first",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "name": "item",
+      "props": {
+       "text": "one more",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [
+    {
+     "set": {},
+     "duration": 0.6,
+     "ease": "inOut",
+     "effects": [
+      {
+       "element": "item",
+       "kind": "enter",
+       "effect": "fly",
+       "side": "left"
+      }
+     ]
+    }
+   ],
+   "advance": 0.5,
+   "time": 30.0
+  },
+  {
+   "name": "slide-3",
+   "title": "Last, back to the first",
+   "notes": "",
+   "transition": "slide",
+   "params": {},
+   "root": {
+    "type": "column",
+    "name": "column-3",
+    "props": {
+     "gap": null,
+     "weights": null,
+     "align": "stretch",
+     "visible": true,
+     "opacity": 1.0,
+     "at": null
+    },
+    "children": [
+     {
+      "type": "text",
+      "name": "text-2",
+      "props": {
+       "text": "the end",
+       "format": "markdown",
+       "size": null,
+       "align": "left",
+       "color": null,
+       "visible": true,
+       "opacity": 1.0,
+       "at": null
+      },
+      "children": []
+     }
+    ]
+   },
+   "steps": [],
+   "advance": 3.0
+  }
+ ],
+ "loop": true
+}

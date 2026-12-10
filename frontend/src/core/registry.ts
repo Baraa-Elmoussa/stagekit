@@ -85,6 +85,12 @@ export interface ElementContext {
   waitFor?(promise: Promise<unknown>): void;
   /** Tell the engine that anchors moved without a prop or param change (viewer orbit): connectors re-measure. */
   anchorsMoved?(): void;
+  /**
+   * The box of a part (or a 3D point) in logical canvas px, for a highlight around it, when it is
+   * not the box of its anchors on the four sides (a viewer: a label's text box, an object's
+   * projected bounding box); null: the highlight uses the anchors.
+   */
+  providePartBox?(provider: (part: string | null, point: Vec3 | null) => Box | null): void;
 }
 
 /** The props of every element component. */
@@ -182,6 +188,7 @@ export class ElementInstance implements ElementContext {
   private readonly leaveCallbacks: (() => void)[] = [];
   private anchors: AnchorProvider | null = null;
   private boxProvider: (() => Box | null) | null = null;
+  private partBoxProvider: ((part: string | null, point: Vec3 | null) => Box | null) | null = null;
   private morphHooks: MorphHooks | null = null;
   private redrawFn: (() => void) | null = null;
   private readonly waits: Promise<unknown>[] = [];
@@ -223,6 +230,9 @@ export class ElementInstance implements ElementContext {
   }
   provideBox(provider: () => Box | null): void {
     this.boxProvider = provider;
+  }
+  providePartBox(provider: (part: string | null, point: Vec3 | null) => Box | null): void {
+    this.partBoxProvider = provider;
   }
   provideMorph(hooks: MorphHooks): void {
     this.morphHooks = hooks;
@@ -281,6 +291,11 @@ export class ElementInstance implements ElementContext {
   /** The element's anchor point, or null when it has no provider or the part is unknown (engine falls back to its box). */
   anchor(part: string | null, point: Vec3 | null, side: AnchorSide): AnchorPoint | null {
     return this.anchors ? this.anchors(part, point, side) : null;
+  }
+
+  /** The provided box of a part or point (a highlight frames it), or null. */
+  partBox(part: string | null, point: Vec3 | null): Box | null {
+    return this.partBoxProvider ? this.partBoxProvider(part, point) : null;
   }
 
   /** The provided box, or null (the engine then measures the element's wrapper). */

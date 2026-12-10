@@ -19,6 +19,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ._contract import ARROW_HEADS
+from ._contract import BOX_SHAPE_KINDS
+from ._contract import BRACE_DIRECTIONS
+from ._contract import CANVAS_SHAPE_KINDS
 from ._contract import CODE_LANGUAGES
 from ._contract import COLOR_PATTERN
 from ._contract import DEFAULT_EASE
@@ -27,20 +31,30 @@ from ._contract import DEFAULT_STEP_DURATION
 from ._contract import DOCUMENT_VERSION
 from ._contract import DTYPES
 from ._contract import EASES
+from ._contract import EFFECT_KINDS
+from ._contract import EMPHASIS_EFFECTS
+from ._contract import ENTER_EFFECTS
 from ._contract import ID_PATTERN
 from ._contract import INTERPS
 from ._contract import NAME_PATTERN
 from ._contract import PARAM_PATTERN
+from ._contract import PULSE_SCALE
 from ._contract import REQUIRED
 from ._contract import SERIES_KINDS
+from ._contract import SHAPE_KINDS
+from ._contract import SHAPE_TEXT_INSET
+from ._contract import SIDES
 from ._contract import STEP_KEY_PATTERN
 from ._contract import TERM_PATTERN
 from ._contract import TRANSITIONS
+from ._contract import TRIGGERS
 from ._contract import TWEENS
 from ._contract import VIEWS
 from ._contract import describe
 from .elements import ELEMENT_CLASSES
+from .elements import SHAPE_PROPS
 from .elements import Series
+from .elements import Shape
 from .params import PARAM_KINDS
 from .scene.objects import COMMON_FIELDS as SCENE_COMMON_FIELDS
 from .scene.objects import SCENE_FIELDS
@@ -204,6 +218,34 @@ def spec_ts() -> str:
         f"export const PARAM_KINDS = {_js(list(PARAM_KINDS))} as const;",
         f"export const SCENE_KINDS = {_js(list(SCENE_FIELDS))} as const;",
         "",
+        "/** Shapes (docs/contract.md section 6). Box kinds fill their box; canvas kinds take no layout space. */",
+        f"export const SHAPE_KINDS = {_js(list(SHAPE_KINDS))} as const;",
+        f"export const BOX_SHAPE_KINDS = {_js(list(BOX_SHAPE_KINDS))} as const;",
+        f"export const CANVAS_SHAPE_KINDS = {_js(list(CANVAS_SHAPE_KINDS))} as const;",
+        f"export const ARROW_HEADS = {_js(list(ARROW_HEADS))} as const;",
+        f"export const BRACE_DIRECTIONS = {_js(list(BRACE_DIRECTIONS))} as const;",
+        "/** Shape kind -> props that apply to it (besides kind, visible, opacity); the others keep their defaults. */",
+        "export const SHAPE_PROPS: Readonly<Record<string, readonly string[]>> = "
+        + _js({k: list(v) for k, v in SHAPE_PROPS.items()})
+        + ";",
+        "/** Text of a shape is inset by this times its font size on every side. */",
+        f"export const SHAPE_TEXT_INSET = {SHAPE_TEXT_INSET};",
+        "",
+        "/** True for a node that takes no layout space and is placed over the whole canvas (a canvas shape). */",
+        "export function isCanvasNode(node: { type: string; props: unknown }): boolean {",
+        "  const kind = (node.props as { kind?: unknown } | null)?.kind;",
+        '  return node.type === "shape" && (CANVAS_SHAPE_KINDS as readonly unknown[]).includes(kind);',
+        "}",
+        "",
+        "/** Timing and effects (docs/contract.md section 5). */",
+        f"export const TRIGGERS = {_js(list(TRIGGERS))} as const;",
+        f"export const EFFECT_KINDS = {_js(list(EFFECT_KINDS))} as const;",
+        f"export const ENTER_EFFECTS = {_js(list(ENTER_EFFECTS))} as const;",
+        f"export const EMPHASIS_EFFECTS = {_js(list(EMPHASIS_EFFECTS))} as const;",
+        f"export const SIDES = {_js(list(SIDES))} as const;",
+        "/** Peak scale of the pulse emphasis. */",
+        f"export const PULSE_SCALE = {PULSE_SCALE};",
+        "",
         f"export const ELEMENT_TYPES: readonly ElementType[] = {_js([c.type for c in ELEMENT_CLASSES])};",
         "export const CONTAINER_TYPES: readonly ElementType[] = "
         + _js([c.type for c in ELEMENT_CLASSES if c.container])
@@ -326,6 +368,16 @@ def _series_table() -> str:
     return "\n".join(out)
 
 
+def _shapes_table() -> str:
+    fields = Shape.all_fields()
+    out = ["| kind | props that apply (besides `kind`, `visible`, `opacity`) |", "|---|---|"]
+    for kind, props in SHAPE_PROPS.items():
+        ordered = [name for name in fields if name in props]
+        out.append(f"| `{kind}` | {', '.join(f'`{name}`' for name in ordered)} |")
+    out.append("")
+    return "\n".join(out)
+
+
 def _theme_table() -> str:
     out = ["| token | kind | light | dark | description |", "|---|---|---|---|---|"]
     for key, kind in TOKEN_KINDS.items():
@@ -340,6 +392,7 @@ SECTIONS = {
     "scene": _scene_table,
     "series": _series_table,
     "theme": _theme_table,
+    "shapes": _shapes_table,
 }
 
 
